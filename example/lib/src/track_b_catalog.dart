@@ -1,8 +1,8 @@
-import 'package:bloc_arch_flow/flutter.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 
 /// Top-level pure function executed in a background isolate via `state.runInIsolate`.
 String computeCatalogSummary(List<String> items) {
@@ -23,8 +23,7 @@ final class FilterState {
       FilterState(onlyInStock: onlyInStock ?? this.onlyInStock);
 
   @override
-  bool operator ==(Object other) =>
-      other is FilterState && other.onlyInStock == onlyInStock;
+  bool operator ==(Object other) => other is FilterState && other.onlyInStock == onlyInStock;
 
   @override
   int get hashCode => onlyInStock.hashCode;
@@ -45,13 +44,12 @@ final class FilterChangedDelegate extends FilterAction {
 FlowTransition<FilterState, FilterAction, Object> filterReducer(
   FilterState state,
   FilterAction action,
-) => switch (action) {
-  ToggleInStock() =>
-    state
-        .copyWith(onlyInStock: !state.onlyInStock)
-        .send(const FilterChangedDelegate()),
-  FilterChangedDelegate() => state.pure(),
-};
+) =>
+    switch (action) {
+      ToggleInStock() =>
+        state.copyWith(onlyInStock: !state.onlyInStock).send(const FilterChangedDelegate()),
+      FilterChangedDelegate() => state.pure(),
+    };
 
 // ---------------------------------------------------------------------------
 // Child 2: Optional Clear Confirmation Modal Reducer (.optional)
@@ -63,9 +61,9 @@ final class ConfirmModalState {
   final bool countdownRunning;
 
   ConfirmModalState copyWith({bool? countdownRunning}) => ConfirmModalState(
-    message,
-    countdownRunning: countdownRunning ?? this.countdownRunning,
-  );
+        message,
+        countdownRunning: countdownRunning ?? this.countdownRunning,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -97,21 +95,18 @@ final class ConfirmModalDismissed extends ConfirmModalAction {
   const ConfirmModalDismissed();
 }
 
-FlowTransition<ConfirmModalState, ConfirmModalAction, Object>
-confirmModalReducer(ConfirmModalState state, ConfirmModalAction action) =>
+FlowTransition<ConfirmModalState, ConfirmModalAction, Object> confirmModalReducer(
+        ConfirmModalState state, ConfirmModalAction action) =>
     switch (action) {
-      StartModalPreviewWork() =>
-        state
-            .copyWith(countdownRunning: true)
-            .withEffect(
-              Effect.stream(
-                () => Stream<int>.periodic(
-                  const Duration(seconds: 1),
-                  (tick) => tick + 1,
-                ).take(3),
-                onData: (_) => const ModalPreviewFinished(),
-              ),
+      StartModalPreviewWork() => state.copyWith(countdownRunning: true).withEffect(
+            Effect.stream(
+              () => Stream<int>.periodic(
+                const Duration(seconds: 1),
+                (tick) => tick + 1,
+              ).take(3),
+              onData: (_) => const ModalPreviewFinished(),
             ),
+          ),
       ModalPreviewFinished() => state.copyWith(countdownRunning: false).pure(),
       ConfirmModalAccepted() || ConfirmModalDismissed() => state.pure(),
     };
@@ -166,16 +161,17 @@ final class CatalogState {
     ConfirmModalState? confirmModal,
     bool clearModal = false,
     bool clearSummary = false,
-  }) => CatalogState(
-    query: query ?? this.query,
-    filter: filter ?? this.filter,
-    items: items ?? this.items,
-    connection: connection ?? this.connection,
-    lastResult: lastResult ?? this.lastResult,
-    summary: clearSummary ? null : (summary ?? this.summary),
-    cartCount: cartCount ?? this.cartCount,
-    confirmModal: clearModal ? null : (confirmModal ?? this.confirmModal),
-  );
+  }) =>
+      CatalogState(
+        query: query ?? this.query,
+        filter: filter ?? this.filter,
+        items: items ?? this.items,
+        connection: connection ?? this.connection,
+        lastResult: lastResult ?? this.lastResult,
+        summary: clearSummary ? null : (summary ?? this.summary),
+        cartCount: cartCount ?? this.cartCount,
+        confirmModal: clearModal ? null : (confirmModal ?? this.confirmModal),
+      );
 }
 
 sealed class CatalogAction {
@@ -241,18 +237,16 @@ final class ShowCatalogSnackBar extends CatalogUiEffect {
 
 /// Track B: Explicit [ExplicitFlowBloc] with per-action transformers,
 /// `.scoped`/`.optional` composition, and background isolate `state.runInIsolate`.
-final class CatalogBloc
-    extends ExplicitFlowBloc<CatalogAction, CatalogState, CatalogUiEffect> {
+final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, CatalogUiEffect> {
   CatalogBloc({Duration debounceDuration = const Duration(milliseconds: 200)})
-    : _debounceDuration = debounceDuration,
-      _composed = _buildReducer(),
-      super(const CatalogState());
+      : _debounceDuration = debounceDuration,
+        _composed = _buildReducer(),
+        super(const CatalogState());
 
   final Duration _debounceDuration;
   final Reducer<CatalogAction, CatalogState, CatalogUiEffect> _composed;
 
-  static Reducer<CatalogAction, CatalogState, CatalogUiEffect>
-  _buildReducer() => _coreReduce
+  static Reducer<CatalogAction, CatalogState, CatalogUiEffect> _buildReducer() => _coreReduce
       .scoped<FilterAction, FilterState, Object>(
         child: filterReducer,
         scopeKey: #filter,
@@ -265,8 +259,7 @@ final class CatalogBloc
         child: confirmModalReducer,
         scopeKey: #confirmModal,
         getState: (s) => s.confirmModal,
-        setState: (s, child) =>
-            s.copyWith(confirmModal: child, clearModal: child == null),
+        setState: (s, child) => s.copyWith(confirmModal: child, clearModal: child == null),
         extractAction: (a) => a is ConfirmModalActionWrapped ? a.action : null,
         embedAction: ConfirmModalActionWrapped.new,
       );
@@ -291,102 +284,91 @@ final class CatalogBloc
   FlowTransition<CatalogState, CatalogAction, CatalogUiEffect> reduce(
     CatalogState state,
     CatalogAction action,
-  ) => _composed(state, action);
+  ) =>
+      _composed(state, action);
 
-  static FlowTransition<CatalogState, CatalogAction, CatalogUiEffect>
-  _coreReduce(CatalogState state, CatalogAction action) => switch (action) {
-    QueryChanged(:final query) =>
-      state
-          .copyWith(query: query, connection: ConnectionState.waiting)
-          .withEffect(
+  static FlowTransition<CatalogState, CatalogAction, CatalogUiEffect> _coreReduce(
+          CatalogState state, CatalogAction action) =>
+      switch (action) {
+        QueryChanged(:final query) =>
+          state.copyWith(query: query, connection: ConnectionState.waiting).withEffect(
+                Effect.task(
+                  (_) async {
+                    await Future<void>.delayed(const Duration(milliseconds: 40));
+                    final lower = query.trim().toLowerCase();
+                    return _allCatalogItems
+                        .where((item) => !state.filter.onlyInStock || item.inStock)
+                        .where(
+                          (item) => lower.isEmpty || item.name.toLowerCase().contains(lower),
+                        )
+                        .toList();
+                  },
+                  onSuccess: SearchCompleted.new,
+                  onFailure: (e, _) => SearchFailed(e.toString()),
+                ),
+              ),
+        FilterActionWrapped(action: FilterChangedDelegate()) => state.send(
+            QueryChanged(state.query),
+          ),
+        SearchCompleted(:final items) => state
+            .copyWith(
+              items: items,
+              connection: ConnectionState.done,
+              lastResult: Result.success,
+            )
+            .pure(),
+        SearchFailed(:final message) => state
+            .copyWith(
+              connection: ConnectionState.done,
+              lastResult: Result.failure,
+            )
+            .present(ShowCatalogSnackBar('Search failed: $message')),
+        AddToCartTapped(:final item) => state.withEffect(
             Effect.task(
               (_) async {
-                await Future<void>.delayed(const Duration(milliseconds: 40));
-                final lower = query.trim().toLowerCase();
-                return _allCatalogItems
-                    .where((item) => !state.filter.onlyInStock || item.inStock)
-                    .where(
-                      (item) =>
-                          lower.isEmpty ||
-                          item.name.toLowerCase().contains(lower),
-                    )
-                    .toList();
+                await Future<void>.delayed(const Duration(milliseconds: 30));
+                return item.name;
               },
-              onSuccess: SearchCompleted.new,
+              onSuccess: CartAdded.new,
               onFailure: (e, _) => SearchFailed(e.toString()),
             ),
           ),
-    FilterActionWrapped(action: FilterChangedDelegate()) => state.send(
-      QueryChanged(state.query),
-    ),
-    SearchCompleted(:final items) =>
-      state
-          .copyWith(
-            items: items,
-            connection: ConnectionState.done,
-            lastResult: Result.success,
-          )
-          .pure(),
-    SearchFailed(:final message) =>
-      state
-          .copyWith(
-            connection: ConnectionState.done,
-            lastResult: Result.failure,
-          )
-          .present(ShowCatalogSnackBar('Search failed: $message')),
-    AddToCartTapped(:final item) => state.withEffect(
-      Effect.task(
-        (_) async {
-          await Future<void>.delayed(const Duration(milliseconds: 30));
-          return item.name;
-        },
-        onSuccess: CartAdded.new,
-        onFailure: (e, _) => SearchFailed(e.toString()),
-      ),
-    ),
-    CartAdded(:final itemName) =>
-      state
-          .copyWith(cartCount: state.cartCount + 1, lastResult: Result.success)
-          .present(ShowCatalogSnackBar('Added "$itemName" to cart')),
-    ComputeSummaryTapped() =>
-      state
-          .copyWith(connection: ConnectionState.active)
-          .runInIsolate(
-            computeCatalogSummary,
-            [for (final item in state.items) item.name],
-            onSuccess: SummaryComputed.new,
-            onFailure: (e, _) => SearchFailed(e.toString()),
-          ),
-    SummaryComputed(:final summary) =>
-      state
-          .copyWith(
-            summary: summary,
-            connection: ConnectionState.done,
-            lastResult: Result.success,
-          )
-          .pure(),
-    OpenClearModal() =>
-      state
-          .copyWith(
-            confirmModal: const ConfirmModalState(
-              'Clear search query and summary?',
+        CartAdded(:final itemName) => state
+            .copyWith(cartCount: state.cartCount + 1, lastResult: Result.success)
+            .present(ShowCatalogSnackBar('Added "$itemName" to cart')),
+        ComputeSummaryTapped() => state.copyWith(connection: ConnectionState.active).runInIsolate(
+              computeCatalogSummary,
+              [for (final item in state.items) item.name],
+              onSuccess: SummaryComputed.new,
+              onFailure: (e, _) => SearchFailed(e.toString()),
             ),
-          )
-          .send(const ConfirmModalActionWrapped(StartModalPreviewWork())),
-    ConfirmModalActionWrapped(action: ConfirmModalAccepted()) =>
-      state
-          .copyWith(
-            query: '',
-            items: _allCatalogItems,
-            clearModal: true,
-            clearSummary: true,
-            connection: ConnectionState.none,
-          )
-          .present(const ShowCatalogSnackBar('Catalog cleared')),
-    ConfirmModalActionWrapped(action: ConfirmModalDismissed()) =>
-      state.copyWith(clearModal: true).pure(),
-    _ => state.pure(),
-  };
+        SummaryComputed(:final summary) => state
+            .copyWith(
+              summary: summary,
+              connection: ConnectionState.done,
+              lastResult: Result.success,
+            )
+            .pure(),
+        OpenClearModal() => state
+            .copyWith(
+              confirmModal: const ConfirmModalState(
+                'Clear search query and summary?',
+              ),
+            )
+            .send(const ConfirmModalActionWrapped(StartModalPreviewWork())),
+        ConfirmModalActionWrapped(action: ConfirmModalAccepted()) => state
+            .copyWith(
+              query: '',
+              items: _allCatalogItems,
+              clearModal: true,
+              clearSummary: true,
+              connection: ConnectionState.none,
+            )
+            .present(const ShowCatalogSnackBar('Catalog cleared')),
+        ConfirmModalActionWrapped(action: ConfirmModalDismissed()) =>
+          state.copyWith(clearModal: true).pure(),
+        _ => state.pure(),
+      };
 }
 
 class TrackBCatalogTab extends StatelessWidget {
@@ -422,8 +404,7 @@ class TrackBCatalogTab extends StatelessWidget {
               active: () => 'Computing in Isolate...',
               done: () => 'Done',
             );
-            final resultLabel =
-                state.lastResult?.when(
+            final resultLabel = state.lastResult?.when(
                   success: () => 'OK',
                   failure: () => 'ERR',
                 ) ??
@@ -444,10 +425,9 @@ class TrackBCatalogTab extends StatelessWidget {
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
-                          onChanged: (q) =>
-                              context.sendAction<CatalogBloc, CatalogAction>(
-                                QueryChanged(q),
-                              ),
+                          onChanged: (q) => context.sendAction<CatalogBloc, CatalogAction>(
+                            QueryChanged(q),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -467,25 +447,22 @@ class TrackBCatalogTab extends StatelessWidget {
                         key: const Key('track_b_in_stock'),
                         label: const Text('In-Stock Only (.scoped)'),
                         selected: state.filter.onlyInStock,
-                        onSelected: (_) =>
-                            context.sendAction<CatalogBloc, CatalogAction>(
-                              const FilterActionWrapped(ToggleInStock()),
-                            ),
+                        onSelected: (_) => context.sendAction<CatalogBloc, CatalogAction>(
+                          const FilterActionWrapped(ToggleInStock()),
+                        ),
                       ),
                       FilledButton.tonal(
                         key: const Key('track_b_compute'),
-                        onPressed: () =>
-                            context.sendAction<CatalogBloc, CatalogAction>(
-                              const ComputeSummaryTapped(),
-                            ),
+                        onPressed: () => context.sendAction<CatalogBloc, CatalogAction>(
+                          const ComputeSummaryTapped(),
+                        ),
                         child: const Text('Compute Summary (Isolate)'),
                       ),
                       OutlinedButton(
                         key: const Key('track_b_clear_modal'),
-                        onPressed: () =>
-                            context.sendAction<CatalogBloc, CatalogAction>(
-                              const OpenClearModal(),
-                            ),
+                        onPressed: () => context.sendAction<CatalogBloc, CatalogAction>(
+                          const OpenClearModal(),
+                        ),
                         child: const Text('Clear (.optional)'),
                       ),
                       Text(
@@ -526,22 +503,20 @@ class TrackBCatalogTab extends StatelessWidget {
                             ),
                             TextButton(
                               key: const Key('track_b_modal_dismiss'),
-                              onPressed: () => context
-                                  .sendAction<CatalogBloc, CatalogAction>(
-                                    const ConfirmModalActionWrapped(
-                                      ConfirmModalDismissed(),
-                                    ),
-                                  ),
+                              onPressed: () => context.sendAction<CatalogBloc, CatalogAction>(
+                                const ConfirmModalActionWrapped(
+                                  ConfirmModalDismissed(),
+                                ),
+                              ),
                               child: const Text('Dismiss'),
                             ),
                             FilledButton(
                               key: const Key('track_b_modal_confirm'),
-                              onPressed: () => context
-                                  .sendAction<CatalogBloc, CatalogAction>(
-                                    const ConfirmModalActionWrapped(
-                                      ConfirmModalAccepted(),
-                                    ),
-                                  ),
+                              onPressed: () => context.sendAction<CatalogBloc, CatalogAction>(
+                                const ConfirmModalActionWrapped(
+                                  ConfirmModalAccepted(),
+                                ),
+                              ),
                               child: const Text('Clear'),
                             ),
                           ],
@@ -563,10 +538,9 @@ class TrackBCatalogTab extends StatelessWidget {
                           trailing: IconButton(
                             key: Key('track_b_add_${item.id}'),
                             icon: const Icon(Icons.add_shopping_cart),
-                            onPressed: () =>
-                                context.sendAction<CatalogBloc, CatalogAction>(
-                                  AddToCartTapped(item),
-                                ),
+                            onPressed: () => context.sendAction<CatalogBloc, CatalogAction>(
+                              AddToCartTapped(item),
+                            ),
                           ),
                         );
                       },

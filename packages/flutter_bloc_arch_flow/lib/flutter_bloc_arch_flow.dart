@@ -3,15 +3,14 @@ library;
 
 import 'dart:async';
 
+import 'package:bloc_arch_flow/bloc_arch_flow.dart';
 // Keep flutter/material.dart for Flutter >=3.24 compatibility (deprecated on >=3.47).
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nested/nested.dart';
 
-import 'bloc_arch_flow.dart';
-
-export 'bloc_arch_flow.dart';
+export 'package:bloc_arch_flow/bloc_arch_flow.dart';
 
 /// Convenience helpers for Flutter's built-in [ConnectionState].
 extension ConnectionStateExtension on ConnectionState {

@@ -6,7 +6,7 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:error_guard/error_guard.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
 // ── State FlowBloc & ExplicitFlowBloc fixtures ──
 

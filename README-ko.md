@@ -6,29 +6,46 @@
 
 `bloc_arch_flow`는 [`bloc`](https://pub.dev/packages/bloc)과 [`flutter_bloc`](https://pub.dev/packages/flutter_bloc)을 대체하지 않고, **MVI**(버퍼링 기반 1급 일회성 UI 이펙트)와 **TCA**(순수 동기 리듀서, 값 기반 이펙트, 클로저 리듀서 조합)의 핵심 장점을 Dart 3와 Flutter 철학에 맞게 얇고 정교하게 결합한 아키텍처 확장 패키지입니다.
 
-- **순수 Dart 코어 (`bloc_arch_flow/bloc_arch_flow.dart`)**: Flutter SDK import **0건**. `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta`만 의존합니다.
-- **최소 Flutter 레이어 (`bloc_arch_flow/flutter.dart`)**: `flutter_bloc`(`BlocProvider`, `BlocBuilder`, `BlocSelector`, `MultiBlocListener`, `context.select`)과 `nested`를 그대로 재사용합니다.
-- **제로 락인(Zero Lock-in)**: `fpdart` 강제 없음, `freezed` 강제 없음, `Never` 타입 0건, 런타임 테스트 패키지 의존성 0건.
+- **순수 Dart 코어 (`packages/bloc_arch_flow`)**: Flutter SDK 의존성 **0건** (`dev_dependencies` 포함). `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta`만 의존합니다.
+- **최소 Flutter 패키지 (`packages/flutter_bloc_arch_flow`)**: `bloc_arch_flow`를 자동 re-export하며 `flutter_bloc`(`BlocProvider`, `BlocBuilder`, `BlocSelector`, `MultiBlocListener`, `context.select`)과 `nested`를 그대로 재사용합니다.
+- **에이전트 네이티브 사용성 (`skills/bloc-arch-flow`)**: `build_runner` 코드젠 대신 에이전트 스킬(`SKILL.md`)을 제공하여 `.g.dart` 오염·`analyzer` 충돌·`fpdart`/`freezed` 강제·`Never` 타입이 전혀 없습니다.
 
 ---
 
-## 진입점 분리 (`bloc` vs `flutter_bloc`)
+## 패키지 구성 (`bloc` vs `flutter_bloc` 완전 분리)
 
-| 진입점 | 용도 | 의존성 |
+| 패키지 | 용도 | 의존성 |
 | :--- | :--- | :--- |
-| `package:bloc_arch_flow/bloc_arch_flow.dart` | 순수 Dart 비즈니스 로직, 도메인 모듈, CLI/서버 | `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta` (Flutter import 0건) |
-| `package:bloc_arch_flow/flutter.dart` | Flutter UI 레이어 (코어 자동 re-export) | `flutter`, `flutter_bloc`, `nested` |
+| [`bloc_arch_flow`](packages/bloc_arch_flow/) | 순수 Dart 비즈니스 로직, 도메인 모듈, CLI/서버 | `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta` (Flutter SDK 0건) |
+| [`flutter_bloc_arch_flow`](packages/flutter_bloc_arch_flow/) | Flutter UI 레이어 (`bloc_arch_flow` 자동 re-export) | `flutter`, `bloc_arch_flow`, `flutter_bloc`, `nested` |
+| [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) | AI 코딩 에이전트 워크플로 스킬 | Track A/B 설계, `.scoped`/`.optional`/`.keyed`, Isolate, Flutter UI, 테스트, v1→v2 마이그레이션 |
 
 ---
 
 ## 설치
+
+### 순수 Dart 패키지 / CLI / 서버
+
+```yaml
+dependencies:
+  bloc: ^9.0.0
+  bloc_concurrency: ^0.3.2
+  bloc_arch_flow: ^2.0.0
+
+dev_dependencies:
+  test: ^1.25.0
+  bloc_test: ^10.0.0
+  fake_async: ^1.3.1
+```
+
+### Flutter 앱 / 패키지
 
 ```yaml
 dependencies:
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
   flutter_bloc: ^9.1.1
-  bloc_arch_flow: ^2.0.0
+  flutter_bloc_arch_flow: ^2.0.0
 
 dev_dependencies:
   flutter_test:
@@ -74,8 +91,8 @@ final class CounterCubit extends Cubit<int> with PresentationMixin<CounterUiEffe
 `PresentationListener`는 `flutter_bloc` 표준 `MultiBlocListener` 안에 바로 끼워 쓸 수 있으며, 다이얼로그 경계에서는 `context.showBlocDialog`로 `ProviderNotFoundException` 없이 안전하게 Bloc에 접근합니다.
 
 ```dart
-import 'package:bloc_arch_flow/flutter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 
 MultiBlocListener(
   listeners: [
@@ -127,9 +144,9 @@ Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`를 반�
 *(UI 이펙트가 없는 경우 `StateFlowBloc<A, S>`, `ExplicitStateFlowBloc<A, S>`, `StateFlowMixin<A, S>`를 사용하세요 — `Never` 타입 불필요.)*
 
 ```dart
-import 'package:bloc_arch_flow/flutter.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 
 String computeSummary(List<String> items) => '${items.length}개 항목';
 
@@ -205,7 +222,7 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
 - `IsolateTask(topLevelFn, message).toEffect(...)`
 
 ### 4. 생명주기 Enum, 트랜스포머, 옵저버 & Context 헬퍼
-- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`, 순수 Dart 코어) 및 `bloc_arch_flow/flutter.dart`의 **`ConnectionStateExtension`** (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`) · **`AsyncSnapshotExtension`** (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`).
+- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`, 순수 Dart `bloc_arch_flow`) 및 `flutter_bloc_arch_flow`의 **`ConnectionStateExtension`** (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`) · **`AsyncSnapshotExtension`** (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`).
 - **`EventTransformerExtension`**: `restartable<E>().debounced(duration)`, `concurrent<E>().throttled(duration)`, `debounceRestartable<E>(duration)`.
 - **`FlowObserverMixin on BlocObserver`**: `onPresentation(bloc, effect)` 및 `onEffectCompleted(bloc, result)` 훅 추가.
 - **`BlocContextExtension`**: `context.sendAction<B, A>(action)`, `context.showBlocDialog<B, T>(...)`, `context.showBlocBottomSheet<B, T>(...)`.
@@ -243,4 +260,4 @@ v2.0.0은 `fpdart` 강결합, 런타임 테스트 의존성 오염, `Action.none
 | `parallelEffectBuilder` | `Effect.merge([...])` / `.mergedWith(...)` |
 | `TcaBlocTestSuite` / `MviCubitTestSuite` | 표준 `bloc_test` + `fake_async` + `expectLater(bloc.presentation, ...)` |
 
-Track A와 Track B가 모두 구현된 실행 가능한 데모 앱은 [`example/`](example/)에서, AI 코딩 에이전트용 내장 스킬(Track A/B, 무코드젠 리듀서 조합, Flutter UI, 테스트 레시피)은 [`skills/bloc-arch-flow/`](skills/bloc-arch-flow/SKILL.md)에서 확인할 수 있습니다.
+Track A와 Track B가 모두 구현된 실행 가능한 데모 앱은 [`example/`](example/)에서 확인할 수 있습니다.

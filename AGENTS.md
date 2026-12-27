@@ -1,25 +1,27 @@
 ---
-description: Architecture, Dart 3 coding standards, naming, error handling, and verification rules for bloc_arch_flow.
+description: Architecture, Dart 3 coding standards, naming, error handling, and verification rules for the bloc_arch_flow Pub Workspace monorepo.
 ---
 
 # `bloc_arch_flow` Agent Rules
 
-## 1. Architecture & Dependency Boundaries
+## 1. Architecture & Monorepo Boundaries
 - **Enhance `bloc` and `flutter_bloc` — do not replace them.** Absorb MVI (buffered one-off presentation channel) and TCA (pure synchronous reducers, value effects, closure composition) strengths without reinventing `Bloc`, `BlocProvider`, `BlocBuilder`, or `MultiBlocListener`.
-- **Strict Pure-Dart vs. Flutter Split:**
-  - `lib/bloc_arch_flow.dart` and `lib/src/**` MUST have **0** imports of `package:flutter`, `package:flutter_bloc`, or `package:nested`.
-  - Flutter UI bindings (`PresentationListener`, `ConnectionStateExtension`, `AsyncSnapshotExtension`, `BlocContextExtension`) belong exclusively in `lib/flutter.dart`.
-- **Flat Source Layout:** Keep core files directly under `lib/src/` (no redundant `lib/src/core/` nesting).
+- **Pub Workspace Monorepo (`sdk: >=3.6.0 <4.0.0`):**
+  - `packages/bloc_arch_flow`: **Pure Dart package** with **0** `flutter`, `flutter_bloc`, or `nested` dependencies (even in `dev_dependencies` — uses `package:test` and `package:lints`).
+  - `packages/flutter_bloc_arch_flow`: **Flutter package** re-exporting `bloc_arch_flow` and providing `PresentationListener`, `ConnectionStateExtension`, `AsyncSnapshotExtension`, and `BlocContextExtension`.
+  - `example`: Runnable 2-tab Flutter app demonstrating Track A and Track B via `flutter_bloc_arch_flow`.
+  - `skills/bloc-arch-flow/`: User-facing Agent Skill replacing `build_runner` codegen for ergonomics.
+- **Flat Source Layout:** Keep core files directly under `packages/bloc_arch_flow/lib/src/` (no `core/` nesting).
 - **Minimal Custom Code & Dependency Hygiene:**
-  - Reuse vetted `pub.dev` packages (`bloc`, `bloc_concurrency`, `stream_transform`, `error_guard`, `meta`, `flutter_bloc`, `nested`) and Flutter built-ins (`ConnectionState`, `AsyncSnapshot`) instead of duplicating types.
-  - Never add test packages (`flutter_test`, `bloc_test`, `mocktail`, `fake_async`) to runtime `dependencies`.
-  - Never reintroduce `fpdart` or require `freezed`.
+  - Reuse vetted `pub.dev` packages (`bloc`, `bloc_concurrency`, `stream_transform`, `error_guard`, `meta`, `flutter_bloc`, `nested`) and Flutter built-ins (`ConnectionState`, `AsyncSnapshot`).
+  - Never add test packages (`test`, `flutter_test`, `bloc_test`, `mocktail`, `fake_async`) to runtime `dependencies`.
+  - Never reintroduce `fpdart`, `build_runner`, or `freezed` requirements.
 - **2-Track Hybrid Design:**
   - **Track A:** `Cubit`/`Bloc` + `PresentationMixin<P>` for simple screens.
   - **Track B:** `FlowBloc` / `ExplicitFlowBloc` / `FlowMixin` (and `StateFlow*` aliases) for pure-reducer domains.
 
 ## 2. Dart 3 & Type Safety Invariants
-- **No `late` keyword** anywhere in `lib/`, `test/`, `example/`, or documentation.
+- **No `late` keyword** anywhere in `packages/`, `example/`, `skills/`, or docs.
 - **No `Never` type** — use `Object` for unused type parameters (e.g., `typedef StateFlowBloc<A, S> = FlowBloc<A, S, Object>;`).
 - **Prefer `switch` and Pattern Matching over Multi-Branch `if-else`:**
   - Use `switch` expressions/statements with Object, Record, List, and null-check (`?`) patterns to avoid `!` null assertions and `as` type casts across `lib/`.
@@ -38,10 +40,11 @@ description: Architecture, Dart 3 coding standards, naming, error handling, and 
 - Use `errorMessage:` (never the deprecated `message:` parameter) when constructing `error_guard` errors.
 
 ## 5. Verification & Git Workflow
-- Before committing, verify all gates pass in both root and `example/`:
-  1. `dart format --output=none --set-exit-if-changed lib/ test/ example/lib/ example/test/`
-  2. `dart analyze --fatal-infos --fatal-warnings` (root and `example/`)
-  3. `flutter test` (root and `example/`)
-  4. Zero `late`, zero `Never`, and zero Flutter imports in `lib/src/` and `lib/bloc_arch_flow.dart`.
-- Keep `README.md`, `README-ko.md`, `CHANGELOG.md`, and `CHANGELOG-ko.md` synchronized whenever public APIs change.
+- Before committing, verify all gates pass across every workspace package:
+  1. `dart format --output=none --set-exit-if-changed packages/bloc_arch_flow/lib packages/bloc_arch_flow/test packages/flutter_bloc_arch_flow/lib packages/flutter_bloc_arch_flow/test example/lib example/test`
+  2. `dart analyze --fatal-infos --fatal-warnings` in `packages/bloc_arch_flow`, `packages/flutter_bloc_arch_flow`, and `example`
+  3. `dart test` in `packages/bloc_arch_flow` (pure Dart!)
+  4. `flutter test` in `packages/flutter_bloc_arch_flow` and `example`
+  5. Zero `late`, zero `Never`, and zero Flutter imports/dependencies in `packages/bloc_arch_flow/`.
+- Keep `README.md`, `README-ko.md`, `CHANGELOG.md`, `CHANGELOG-ko.md`, package docs, and `skills/bloc-arch-flow/` synchronized whenever public APIs change.
 - Never `git push` or perform remote GitHub writes unless explicitly instructed by the user.

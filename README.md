@@ -6,29 +6,46 @@
 
 `bloc_arch_flow` evolves [`bloc`](https://pub.dev/packages/bloc) and [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) by absorbing the best ideas from **MVI** (buffered one-off UI presentation effects) and **TCA** (pure synchronous reducers, value-based effects, and closure reducer composition) while staying 100% idiomatic to Dart 3 and Flutter.
 
-- **Pure Dart Core (`bloc_arch_flow/bloc_arch_flow.dart`)**: Zero Flutter SDK imports. Depends only on `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, and `meta`.
-- **Thin Flutter Layer (`bloc_arch_flow/flutter.dart`)**: Reuses `flutter_bloc` (`BlocProvider`, `BlocBuilder`, `BlocSelector`, `MultiBlocListener`, `context.select`) and `nested` without reinventing widgets.
-- **Zero Lock-in**: No `fpdart`, no `freezed` requirement, no `Never` types, and zero test packages in runtime `dependencies`.
+- **Pure Dart Core (`packages/bloc_arch_flow`)**: Zero Flutter SDK dependencies (even in `dev_dependencies`). Depends only on `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, and `meta`.
+- **Thin Flutter Package (`packages/flutter_bloc_arch_flow`)**: Re-exports `bloc_arch_flow` and reuses `flutter_bloc` (`BlocProvider`, `BlocBuilder`, `BlocSelector`, `MultiBlocListener`, `context.select`) and `nested` without reinventing widgets.
+- **Agent-Native Ergonomics (`skills/bloc-arch-flow`)**: Ships an Agent Skill (`SKILL.md`) instead of `build_runner` codegen — zero `.g.dart` clutter, zero `analyzer` conflicts, zero `fpdart`/`freezed` lock-in, zero `Never` types.
 
 ---
 
-## Entry Points (`bloc` vs `flutter_bloc` Separation)
+## Packages (`bloc` vs `flutter_bloc` Separation)
 
-| Entry Point | Target | Imports |
+| Package | Target | Dependencies |
 | :--- | :--- | :--- |
-| `package:bloc_arch_flow/bloc_arch_flow.dart` | Pure Dart business logic, domain modules, CLI/server | `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta` (0 Flutter imports) |
-| `package:bloc_arch_flow/flutter.dart` | Flutter UI layer (re-exports core) | `flutter`, `flutter_bloc`, `nested` |
+| [`bloc_arch_flow`](packages/bloc_arch_flow/) | Pure Dart business logic, domain modules, CLI/server | `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta` (0 Flutter SDK deps) |
+| [`flutter_bloc_arch_flow`](packages/flutter_bloc_arch_flow/) | Flutter UI layer (re-exports `bloc_arch_flow`) | `flutter`, `bloc_arch_flow`, `flutter_bloc`, `nested` |
+| [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) | AI coding assistant workflow skill | Track A/B scaffolding, `.scoped`/`.optional`/`.keyed`, Isolate, Flutter UI, tests, v1→v2 migration |
 
 ---
 
 ## Installation
+
+### Pure Dart package / CLI / server
+
+```yaml
+dependencies:
+  bloc: ^9.0.0
+  bloc_concurrency: ^0.3.2
+  bloc_arch_flow: ^2.0.0
+
+dev_dependencies:
+  test: ^1.25.0
+  bloc_test: ^10.0.0
+  fake_async: ^1.3.1
+```
+
+### Flutter app / package
 
 ```yaml
 dependencies:
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
   flutter_bloc: ^9.1.1
-  bloc_arch_flow: ^2.0.0
+  flutter_bloc_arch_flow: ^2.0.0
 
 dev_dependencies:
   flutter_test:
@@ -74,8 +91,8 @@ final class CounterCubit extends Cubit<int> with PresentationMixin<CounterUiEffe
 Attach `PresentationListener` directly inside standard `flutter_bloc` `MultiBlocListener`, and propagate blocs across dialogs with `context.showBlocDialog`:
 
 ```dart
-import 'package:bloc_arch_flow/flutter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 
 MultiBlocListener(
   listeners: [
@@ -127,9 +144,9 @@ Pure synchronous reducers returning a Dart 3 Record `FlowTransition<S, A, P> = (
 *(For blocs without UI presentation effects, use `StateFlowBloc<A, S>`, `ExplicitStateFlowBloc<A, S>`, or `StateFlowMixin<A, S>` — zero `Never` types required.)*
 
 ```dart
-import 'package:bloc_arch_flow/flutter.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 
 String computeSummary(List<String> items) => '${items.length} items';
 
@@ -205,7 +222,7 @@ Offload CPU-bound work safely using top-level/static functions (runs via `Isolat
 - `IsolateTask(topLevelFn, message).toEffect(...)`
 
 ### 4. Lifecycle Enums, Transformers, Observer, & Context Helpers
-- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`) in pure Dart core, plus **`ConnectionStateExtension`** (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`) and **`AsyncSnapshotExtension`** (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`) in `bloc_arch_flow/flutter.dart`.
+- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`) in pure Dart `bloc_arch_flow`, plus **`ConnectionStateExtension`** (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`) and **`AsyncSnapshotExtension`** (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`) in `flutter_bloc_arch_flow`.
 - **`EventTransformerExtension`**: `restartable<E>().debounced(duration)`, `concurrent<E>().throttled(duration)`, and `debounceRestartable<E>(duration)`.
 - **`FlowObserverMixin on BlocObserver`**: Adds `onPresentation(bloc, effect)` and `onEffectCompleted(bloc, result)` hooks.
 - **`BlocContextExtension`**: `context.sendAction<B, A>(action)`, `context.showBlocDialog<B, T>(...)`, `context.showBlocBottomSheet<B, T>(...)`.
@@ -244,4 +261,4 @@ v2.0.0 is a clean, breaking redesign removing `fpdart`, runtime test dependencie
 | `parallelEffectBuilder` | `Effect.merge([...])` / `.mergedWith(...)` |
 | `TcaBlocTestSuite` / `MviCubitTestSuite` | Standard `bloc_test` + `fake_async` + `expectLater(bloc.presentation, ...)` |
 
-See [`example/`](example/) for a complete runnable 2-tab Flutter app covering both Track A and Track B, and [`skills/bloc-arch-flow/`](skills/bloc-arch-flow/SKILL.md) for the bundled AI agent skill (Track A/B, zero-codegen reducer composition, Flutter UI, and testing recipes).
+See [`example/`](example/) for a complete runnable 2-tab Flutter app covering both Track A and Track B.

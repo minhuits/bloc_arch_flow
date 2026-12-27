@@ -1,0 +1,29 @@
+name: bloc_arch_flow
+description: "Pure Dart Bloc extensions adding pure reducers, value effects, buffered one-off presentation channels, and Dart 3 ergonomics."
+repository: https://github.com/minhuits/bloc_arch_flow
+issue_tracker: https://github.com/minhuits/bloc_arch_flow/issues
+version: 2.0.0
+resolution: workspace
+topics:
+  - bloc
+  - mvi
+  - tca
+  - state-management
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  bloc: ^9.0.0
+  bloc_concurrency: ^0.3.2
+  error_guard: ^1.2.3
+  meta: ^1.16.0
+  stream_transform: ^2.1.0
+
+dev_dependencies:
+  bloc_lint: ^0.4.5
+  bloc_test: ^10.0.0
+  fake_async: ^1.3.1
+  lints: ^6.0.0
+  mocktail: ^1.0.4
+  test: ^1.25.0

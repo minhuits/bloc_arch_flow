@@ -7,7 +7,8 @@
 ### Breaking Changes
 
 * **Complete v2.0 architecture redesign around `bloc` and `flutter_bloc`:** Removed legacy `MviCubit`, `TcaBloc`, `TcaEffect`, `TcaReducer`, `LogicState`, `BlocArchMvi`, `BlocArchTca`, and the custom `test_suite` classes.
-* **Clean entry-point split:** Separated pure-Dart core (`package:bloc_arch_flow/bloc_arch_flow.dart`, zero Flutter imports) from Flutter bindings (`package:bloc_arch_flow/flutter.dart`).
+* **Pub Workspace Monorepo Split:** Separated pure-Dart `packages/bloc_arch_flow` (zero Flutter SDK dependencies) from Flutter bindings `packages/flutter_bloc_arch_flow` (re-exporting `bloc_arch_flow`).
+* **Agent Skill:** Added `skills/bloc-arch-flow/SKILL.md` (with `references/patterns.md` and `references/migration-v2.md`) to provide zero-codegen AI ergonomics instead of `build_runner`.
 * **Dependency hygiene:** Removed `fpdart`, `flutter_test`, `bloc_test`, and `mocktail` from runtime `dependencies`.
 
 ### Feat
@@ -18,7 +19,7 @@
 * **Zero-Codegen Reducer Composition (`ReducerExtension`):** Added `.combinedWith`, `.scoped`, `.optional` (auto `cancelScope` on dismiss), and `.keyed` (auto `cancelScope` on removal).
 * **Background Isolate Tasks:** Added `IsolateTask<M, R>`, `callback.inIsolate`, and `state.runInIsolate` with transparent Web fallback.
 * **Ergonomics & Flutter Helpers:** Added `FlowStateExtension`, `FlowTransitionExtension`, `EventTransformerExtension` (`.debounced`, `.throttled`), `debounceRestartable`, `Result`, `ConnectionStateExtension` (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`), `AsyncSnapshotExtension` (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`), `FlowObserverMixin`, and `BlocContextExtension` (`sendAction`, `showBlocDialog`, `showBlocBottomSheet`).
-* **Rebuilt Example App, Docs & Agent Skill:** Replaced `example/` with a 2-tab Track A + Track B demo app (zero `fpdart`/`freezed`) and passing widget tests, added `AGENTS.md` workspace rules and the bundled `skills/bloc-arch-flow/` agent skill, plus full v2.0 documentation and migration guide.
+* **Rebuilt Example App & Docs:** Replaced `example/` with a 2-tab Track A + Track B demo app (zero `fpdart`/`freezed`) and passing widget tests, plus full v2.0 documentation and migration guide.
 
 ---
 

@@ -1,10 +1,12 @@
 name: example
-description: "Example app demonstrating bloc_arch_flow v2.0 Track A and Track B."
+description: "Example app demonstrating bloc_arch_flow and flutter_bloc_arch_flow v2.0 Track A and Track B."
 publish_to: 'none'
 version: 2.0.0+1
+resolution: workspace
 
 environment:
-  sdk: ^3.8.1
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.24.0"
 
 dependencies:
   flutter:
@@ -13,8 +15,7 @@ dependencies:
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
   flutter_bloc: ^9.1.1
-  bloc_arch_flow:
-    path: ../
+  flutter_bloc_arch_flow: ^2.0.0
 
 dev_dependencies:
   flutter_test:

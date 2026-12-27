@@ -1,7 +1,7 @@
-import 'package:bloc_arch_flow/flutter.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 
 /// One-off UI presentation effects for Track A (simple Cubit + PresentationMixin).
 sealed class CounterUiEffect {
@@ -19,8 +19,7 @@ final class OpenResetConfirmDialog extends CounterUiEffect {
 
 /// Track A: Standard [Cubit] enhanced with [PresentationMixin] for buffered
 /// one-off UI effects without changing the standard `flutter_bloc` workflow.
-final class CounterCubit extends Cubit<int>
-    with PresentationMixin<CounterUiEffect> {
+final class CounterCubit extends Cubit<int> with PresentationMixin<CounterUiEffect> {
   CounterCubit() : super(0);
 
   void increment() {
@@ -112,23 +111,20 @@ class TrackACounterTab extends StatelessWidget {
                     children: [
                       IconButton.outlined(
                         key: const Key('track_a_decrement'),
-                        onPressed: () =>
-                            context.read<CounterCubit>().decrement(),
+                        onPressed: () => context.read<CounterCubit>().decrement(),
                         icon: const Icon(Icons.remove),
                       ),
                       const SizedBox(width: 12),
                       FilledButton.icon(
                         key: const Key('track_a_increment'),
-                        onPressed: () =>
-                            context.read<CounterCubit>().increment(),
+                        onPressed: () => context.read<CounterCubit>().increment(),
                         icon: const Icon(Icons.add),
                         label: const Text('Increment'),
                       ),
                       const SizedBox(width: 12),
                       OutlinedButton(
                         key: const Key('track_a_reset'),
-                        onPressed: () =>
-                            context.read<CounterCubit>().requestReset(),
+                        onPressed: () => context.read<CounterCubit>().requestReset(),
                         child: const Text('Reset'),
                       ),
                     ],

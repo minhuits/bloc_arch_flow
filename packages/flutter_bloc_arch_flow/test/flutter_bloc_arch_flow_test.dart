@@ -1,7 +1,7 @@
-import 'package:bloc_arch_flow/flutter.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 sealed class _UiAction {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_arch_flow/bloc_arch_flow.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
 final class _FakeEffectContext<A, P> implements EffectContext<A, P> {
   _FakeEffectContext(this.cancelToken);

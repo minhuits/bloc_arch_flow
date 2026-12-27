@@ -1,0 +1,29 @@
+name: flutter_bloc_arch_flow
+description: "Flutter bindings for bloc_arch_flow built on flutter_bloc and nested, providing PresentationListener and ConnectionState/AsyncSnapshot extensions."
+repository: https://github.com/minhuits/bloc_arch_flow
+issue_tracker: https://github.com/minhuits/bloc_arch_flow/issues
+version: 2.0.0
+resolution: workspace
+topics:
+  - bloc
+  - flutter-bloc
+  - mvi
+  - tca
+  - state-management
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  bloc_arch_flow: ^2.0.0
+  flutter_bloc: ^9.1.1
+  nested: ^1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  bloc_lint: ^0.4.5
+  flutter_lints: ^6.0.0

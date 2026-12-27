@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:bloc_arch_flow/bloc_arch_flow.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
 int _sumRange(int n) {
   var total = 0;
