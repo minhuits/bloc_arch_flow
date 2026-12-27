@@ -151,6 +151,13 @@ await context.showBlocDialog<CounterCubit, void>(
 
 Pure synchronous reducers returning a Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`.
 
+> **Pure Reducer in 3 Lines:**
+> 1. **Concept:** Instead of mutating state and running async calls together, return the next state and a declarative `Effect` value as a Dart 3 Record `(nextState, effect)`.
+> 2. **Role of `reduce(state, action)`:** Pure, synchronous state transitions only—async execution, streams, and cancellation are handled by `FlowBloc` / `ExplicitFlowBloc` from the returned `Effect`.
+> 3. **Quick Usage:** Return `state.pure()`, `state.withEffect(Effect.task(...))`, or `state.present(uiEffect)`, and register per-action concurrency in `registerFlows()`.
+>
+> For deeper theory, see [The Elm Architecture](https://guide.elm-lang.org/architecture/), [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture), and [Bloc Core Concepts](https://bloclibrary.dev/). *(Using an AI coding agent? Load [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) to scaffold Track B directly—or ask the agent for a step-by-step learning guide whenever you want to dive deeper.)*
+
 #### `FlowBloc` vs `ExplicitFlowBloc` (Unhandled Action Behavior)
 
 | Class | Registration | Unhandled Action Behavior | Best For |

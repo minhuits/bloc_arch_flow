@@ -151,6 +151,13 @@ await context.showBlocDialog<CounterCubit, void>(
 
 Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`를 반환하는 순수 동기 리듀서 기반 Bloc입니다.
 
+> **3줄로 이해하는 순수 리듀서:**
+> 1. **개념:** 상태 변경과 비동기 실행을 섞지 않고, 다음 상태와 선언적 `Effect` 값을 Dart 3 Record `(nextState, effect)`로 함께 반환합니다.
+> 2. **`reduce(state, action)`의 역할:** 순수 동기 상태 전이만 담당하며, 반환된 `Effect`의 비동기 실행·스트림·취소는 `FlowBloc` / `ExplicitFlowBloc`이 처리합니다.
+> 3. **간단 사용법:** `state.pure()`, `state.withEffect(Effect.task(...))`, `state.present(uiEffect)`를 반환하고, `registerFlows()`에 액션별 동시성 정책을 등록하세요.
+>
+> 자세한 이론은 [The Elm Architecture](https://guide.elm-lang.org/architecture/), [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture), [Bloc 공식 문서](https://bloclibrary.dev/)를 참고하세요. *(AI 코딩 에이전트를 사용 중이라면 [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) 스킬로 Track B 코드를 바로 생성하고, 원리 학습이 필요할 때만 에이전트에게 학습 가이드를 요청하세요.)*
+
 #### `FlowBloc` vs `ExplicitFlowBloc` (미등록 액션 동작 차이)
 
 | 클래스 | 핸들러 등록 방식 | 미등록 액션 전달 시 동작 | 추천 상황 |
