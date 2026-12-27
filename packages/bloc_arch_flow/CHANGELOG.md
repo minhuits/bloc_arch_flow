@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+* **Docs:** Added "Why `bloc_arch_flow`?" value proposition and progressive adoption guidance to `README.md`.
+* **Tests:** Added executable pure-Dart ecosystem integration tests covering `error_guard` (`CheckedException` vs `UncheckedError` escalation) and `HydratedMixin`-style persistence composition.
+* **Agent Skill:** Expanded `skills/bloc-arch-flow` with capability boundaries, anti-pattern guardrails, verified integration recipes, `error-guard` skill delegation, and official documentation links.
+
 ## 2.0.0
 
 ### Breaking Changes

@@ -2,7 +2,7 @@
 
 ---
 
-# bloc_arch_flow (v2.0.0)
+# bloc_arch_flow (v2.0.1)
 
 `bloc_arch_flow`는 [`bloc`](https://pub.dev/packages/bloc)과 [`flutter_bloc`](https://pub.dev/packages/flutter_bloc)을 대체하지 않고, **MVI**(버퍼링 기반 1급 일회성 UI 이펙트)와 **TCA**(순수 동기 리듀서, 값 기반 이펙트, 클로저 리듀서 조합)의 핵심 장점을 Dart 3와 Flutter 철학에 맞게 얇고 정교하게 결합한 아키텍처 확장 패키지입니다.
 
@@ -48,7 +48,7 @@
 dependencies:
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
-  bloc_arch_flow: ^2.0.0
+  bloc_arch_flow: ^2.0.1
 
 dev_dependencies:
   test: ^1.25.0
@@ -63,7 +63,7 @@ dependencies:
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
   flutter_bloc: ^9.1.1
-  flutter_bloc_arch_flow: ^2.0.0
+  flutter_bloc_arch_flow: ^2.0.1
 
 dev_dependencies:
   flutter_test:

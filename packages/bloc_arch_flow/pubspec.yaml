@@ -2,7 +2,7 @@ name: bloc_arch_flow
 description: "Pure Dart Bloc extensions adding pure reducers, value effects, buffered one-off presentation channels, and Dart 3 ergonomics."
 repository: https://github.com/minhuits/bloc_arch_flow
 issue_tracker: https://github.com/minhuits/bloc_arch_flow/issues
-version: 2.0.0
+version: 2.0.1
 resolution: workspace
 topics:
   - bloc

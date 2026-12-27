@@ -2,6 +2,16 @@
 
 ---
 
+## 2.0.1
+
+### 문서 & 테스트
+
+* 루트 및 각 패키지 `README`에 **"왜 `bloc_arch_flow`인가?"** 문제 → 해결 매핑 표와 점진적 도입 가이드를 추가했습니다.
+* 실전 생태계 연동 테스트(`error_guard` 경계, 영속성 믹스인 조합, `RepositoryProvider` DI + `AsyncSnapshotExtension` + `PresentationListener` 네비게이션)를 추가했습니다.
+* `skills/bloc-arch-flow`에 `references/anti-patterns.md`(가능/불가 경계 및 가드레일), `references/integrations.md`, `error-guard` 스킬 위임 및 동반 패키지 공식 문서 링크를 반영했습니다.
+
+---
+
 ## 2.0.0
 
 ### 호환성 변경 (Breaking Changes)

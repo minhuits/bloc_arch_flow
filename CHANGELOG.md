@@ -2,6 +2,16 @@
 
 ---
 
+## 2.0.1
+
+### Docs & Tests
+
+* Added **"Why `bloc_arch_flow`?"** problem→solution table and progressive adoption guidance to root and package `README` files.
+* Added executable ecosystem integration tests (`error_guard` boundary, persistence mixin composition, `RepositoryProvider` DI + `AsyncSnapshotExtension` + `PresentationListener` navigation).
+* Enhanced `skills/bloc-arch-flow` with `references/anti-patterns.md` (capabilities/non-goals & guardrails), `references/integrations.md`, `error-guard` skill delegation, and official documentation links.
+
+---
+
 ## 2.0.0
 
 ### Breaking Changes

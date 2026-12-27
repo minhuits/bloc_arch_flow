@@ -2,7 +2,7 @@
 
 ---
 
-# bloc_arch_flow (v2.0.0)
+# bloc_arch_flow (v2.0.1)
 
 `bloc_arch_flow` evolves [`bloc`](https://pub.dev/packages/bloc) and [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) by absorbing the best ideas from **MVI** (buffered one-off UI presentation effects) and **TCA** (pure synchronous reducers, value-based effects, and closure reducer composition) while staying 100% idiomatic to Dart 3 and Flutter.
 
@@ -48,7 +48,7 @@ Built for existing `bloc` / `flutter_bloc` teams who want to fix recurring pain 
 dependencies:
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
-  bloc_arch_flow: ^2.0.0
+  bloc_arch_flow: ^2.0.1
 
 dev_dependencies:
   test: ^1.25.0
@@ -63,7 +63,7 @@ dependencies:
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
   flutter_bloc: ^9.1.1
-  flutter_bloc_arch_flow: ^2.0.0
+  flutter_bloc_arch_flow: ^2.0.1
 
 dev_dependencies:
   flutter_test:
