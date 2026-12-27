@@ -50,6 +50,7 @@ final composed = coreReduce.optional(
 
 ## 4. Official Paradigm Guides (For Deeper Study)
 
+- **Model-View-Intent (MVI) & One-Off Side Effects:** [Cycle.js — Model-View-Intent (André Staltz)](https://cycle.js.org/model-view-intent.html) · [Orbit MVI](https://orbit-mvi.org/)
 - **Pure Reducers & Unidirectional Flow:** [The Elm Architecture (Elm Guide)](https://guide.elm-lang.org/architecture/)
 - **Value Effects & Reducer Composition:** [The Composable Architecture (Point-Free)](https://github.com/pointfreeco/swift-composable-architecture)
 - **Bloc Runtime & Concurrency:** [Bloc Library Official Docs](https://bloclibrary.dev/)
