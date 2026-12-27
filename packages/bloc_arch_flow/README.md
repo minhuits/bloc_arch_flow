@@ -11,12 +11,10 @@ Pure Dart extensions for [`bloc`](https://pub.dev/packages/bloc) that absorb the
 
 ## Why `bloc_arch_flow`?
 
-Enhance existing `bloc` apps incrementally without rewriting them:
-- **No lost one-off effects**: Add `with PresentationMixin<P>` to any `Cubit`/`Bloc` for FIFO-buffered presentation events.
-- **Pure, testable reducers**: Separate synchronous state transitions from async `Effect`s (`task`, `stream`, `run`, `merge`).
-- **Explicit concurrency & auto-cancellation**: Use `ExplicitFlowBloc` to prevent forgotten `restartable`/`droppable` policies, and `.optional`/`.keyed` to auto-cancel effects when child states are dismissed.
-- **Safe background isolates**: Offload CPU-heavy work via `state.runInIsolate` with transparent Web fallback.
-- **When you don't need it**: For a handful of simple CRUD screens, plain `Cubit` is already enough—opt into Track A or Track B only where it pays off.
+- **One-off effects without state pollution:** Add `with PresentationMixin<P>` to any `Cubit`/`Bloc` for FIFO-buffered single-consumer UI events.
+- **Testable async & explicit concurrency:** Pure synchronous `reduce(state, action) -> (nextState, effect)` + `ExplicitFlowBloc` prevents missed `restartable`/`droppable` policies.
+- **Automatic cancellation & safe isolates:** `.optional`/`.keyed` auto-emit `Effect.cancelScope` on dismiss/removal, and `state.runInIsolate` offloads CPU work safely with Web fallback.
+- **Progressive adoption:** Keep 100% of existing `bloc` and `bloc_test` workflows. For a few simple CRUD screens, plain `Cubit` is already enough.
 
 ## Installation
 

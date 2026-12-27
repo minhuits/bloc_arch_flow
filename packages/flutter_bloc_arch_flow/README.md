@@ -10,11 +10,8 @@ Flutter bindings for [`bloc_arch_flow`](https://pub.dev/packages/bloc_arch_flow)
 
 ## Why `flutter_bloc_arch_flow`?
 
-Keep 100% of your `flutter_bloc` widgets (`BlocProvider`, `BlocBuilder`, `MultiBlocListener`, `bloc_test`) and solve the most frequent Flutter Bloc friction points with zero lock-in:
-- **One-off UI events without state pollution**: Drop `PresentationListener` straight into `MultiBlocListener` (drains pre-mount buffered effects once).
-- **No `ProviderNotFoundException` in overlays**: Propagate blocs into dialogs and bottom sheets with `context.showBlocDialog` / `context.showBlocBottomSheet`.
-- **Ergonomic async UI without custom wrapper classes**: Match Flutter's built-in `AsyncSnapshot` with `.when`, `.maybeWhen`, `.isRefreshing`, and `.mapData`.
-- **Adopt incrementally**: Start with Track A (`Cubit + PresentationMixin`) on one screen, and use Track B (`ExplicitFlowBloc`) only on complex async features.
+- **Drop-in `flutter_bloc` enhancement:** Keep `BlocProvider`, `BlocBuilder`, `BlocSelector`, and `MultiBlocListener` unchanged while solving one-off UI events (`PresentationListener`), overlay propagation (`showBlocDialog`/`showBlocBottomSheet`), and async UI branching (`AsyncSnapshotExtension.when` / `isRefreshing`).
+- **Zero Lock-in:** Start on one screen with Track A (`Cubit + PresentationMixin`) and opt into Track B (`FlowBloc`/`ExplicitFlowBloc`) only for complex screens. For simple CRUD apps, plain `Cubit` is already enough.
 
 ## Installation
 
