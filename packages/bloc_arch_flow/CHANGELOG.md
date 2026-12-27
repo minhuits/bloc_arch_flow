@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+* **Refactor:** Extracted `FlowObserverMixin` into `lib/src/observer.dart`, eliminating the last internal circular import (`presentation.dart` ↔ `flow.dart`) for a 100% acyclic `lib/src/` DAG.
+* **Agent Skill:** Added on-demand pure reducer quick guide and official MVI (Cycle.js, Orbit MVI), Elm, TCA, and Bloc paradigm links to `skills/bloc-arch-flow`.
+
 ## 2.0.1
 
 * **Docs:** Added "Why `bloc_arch_flow`?" value proposition and progressive adoption guidance to `README.md`.

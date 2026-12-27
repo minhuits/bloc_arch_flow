@@ -2,6 +2,15 @@
 
 ---
 
+## 2.0.2 (`bloc_arch_flow`)
+
+### Refactor & Docs
+
+* Extracted `FlowObserverMixin` into `packages/bloc_arch_flow/lib/src/observer.dart` so `lib/src/` forms a 100% acyclic dependency graph (zero internal circular imports).
+* Added on-demand pure reducer quick guide (`skills/bloc-arch-flow/references/pure-reducer-guide.md`) with official MVI (Cycle.js, Orbit MVI), Elm, TCA, and Bloc links.
+
+---
+
 ## 2.0.1
 
 ### Docs & Tests

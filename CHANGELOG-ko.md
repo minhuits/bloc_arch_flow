@@ -2,6 +2,15 @@
 
 ---
 
+## 2.0.2 (`bloc_arch_flow`)
+
+### 리팩터링 & 문서
+
+* `FlowObserverMixin`을 `packages/bloc_arch_flow/lib/src/observer.dart`로 분리하여 `lib/src/` 내부 순환 참조를 완전히 제거(100% 단방향 DAG)했습니다.
+* `skills/bloc-arch-flow/references/pure-reducer-guide.md`에 온디맨드 순수 리듀서 퀵 가이드와 MVI(Cycle.js, Orbit MVI)·Elm·TCA·Bloc 공식 문서를 추가했습니다.
+
+---
+
 ## 2.0.1
 
 ### 문서 & 테스트
