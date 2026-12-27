@@ -9,7 +9,7 @@ Inherits all workspace rules from `../../AGENTS.md`.
 ## 1. Pure Dart Boundary (Hard Constraint)
 - **Zero Flutter SDK dependencies** in both `dependencies` and `dev_dependencies` (`package:test` and `package:lints` only).
 - **Zero imports** of `package:flutter`, `package:flutter_bloc`, or `package:nested` anywhere under `lib/`, `test/`, or `example/`.
-- Keep `lib/src/` flat (`effect.dart`, `flow.dart`, `isolate.dart`, `isolate_runner_io.dart`, `isolate_runner_stub.dart`, `presentation.dart`, `types.dart`) — no nested `core/` folder.
+- Keep `lib/src/` flat (`effect.dart`, `flow.dart`, `isolate.dart`, `isolate_runner_io.dart`, `isolate_runner_stub.dart`, `observer.dart`, `presentation.dart`, `types.dart`) — no nested `core/` folder and zero circular imports.
 
 ## 2. Core Runtime & API Rules
 - **`PresentationMixin<P>`**: Constrain `on Closable implements PresentationSource<P>` (never `on BlocBase<Object?>`, which causes `conflicting_generic_interfaces` on `Cubit<T>`).

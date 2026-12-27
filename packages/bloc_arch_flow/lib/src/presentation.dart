@@ -8,7 +8,7 @@ import 'package:bloc/bloc.dart';
 import 'package:error_guard/error_guard.dart';
 import 'package:meta/meta.dart';
 
-import 'flow.dart';
+import 'observer.dart';
 
 /// Policy applied when [PresentationChannel] reaches [PresentationChannel.maxBufferSize].
 enum BufferOverflowPolicy {

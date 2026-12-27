@@ -10,6 +10,7 @@ import 'package:stream_transform/stream_transform.dart';
 
 import 'effect.dart';
 import 'isolate.dart';
+import 'observer.dart';
 import 'presentation.dart';
 import 'types.dart';
 
@@ -183,15 +184,6 @@ extension EventTransformerExtension<E> on EventTransformer<E> {
 /// Returns an [EventTransformer] combining debounce with [concurrency.restartable].
 EventTransformer<E> debounceRestartable<E>(Duration duration) =>
     concurrency.restartable<E>().debounced(duration);
-
-/// Opt-in observer mixin extending [BlocObserver] with presentation and result hooks.
-mixin FlowObserverMixin on BlocObserver {
-  /// Called whenever [bloc] emits a one-off presentation [effect].
-  void onPresentation(BlocBase<Object?> bloc, Object? effect) {}
-
-  /// Called whenever an asynchronous effect finishes with [result].
-  void onEffectCompleted(BlocBase<Object?> bloc, Result result) {}
-}
 
 /// Unified mixin adding pure reducers, value effects, and buffered presentation to any [Bloc].
 mixin FlowMixin<A, S, P> on Bloc<A, S> implements PresentationSource<P> {

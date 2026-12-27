@@ -7,5 +7,6 @@ library;
 export 'src/effect.dart';
 export 'src/flow.dart';
 export 'src/isolate.dart';
+export 'src/observer.dart';
 export 'src/presentation.dart';
 export 'src/types.dart';
