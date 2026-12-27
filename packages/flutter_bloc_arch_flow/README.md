@@ -1,10 +1,57 @@
 # flutter_bloc_arch_flow
 
-Flutter bindings for [`bloc_arch_flow`](https://github.com/minhuits/bloc_arch_flow/tree/main/packages/bloc_arch_flow) built on [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) and [`nested`](https://pub.dev/packages/nested).
+Flutter bindings for [`bloc_arch_flow`](https://pub.dev/packages/bloc_arch_flow) built on [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) and [`nested`](https://pub.dev/packages/nested).
 
-- Re-exports all of `package:bloc_arch_flow/bloc_arch_flow.dart`.
-- **`PresentationListener<B, P>`**: `SingleChildStatefulWidget` compatible with standard `MultiBlocListener` (drains pre-mount FIFO effects and re-subscribes safely on provider swaps).
-- **`ConnectionStateExtension`**: `.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`.
-- **`AsyncSnapshotExtension<T>`**: `.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`.
-- **`BlocContextExtension`**: `context.sendAction`, `context.showBlocDialog`, `context.showBlocBottomSheet`.
-- Full guide, runnable example, and Agent Skill: see the [root README](https://github.com/minhuits/bloc_arch_flow#readme).
+- **Re-exports `bloc_arch_flow`** — one import for both pure Dart reducers/effects and Flutter UI helpers.
+- **`PresentationListener<B, P>`**: `SingleChildStatefulWidget` that plugs directly into standard `MultiBlocListener`, drains pre-mount FIFO effects once, and re-subscribes safely on provider swaps.
+- **`ConnectionStateExtension`**: `.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot` on Flutter's built-in `ConnectionState`.
+- **`AsyncSnapshotExtension<T>`**: `.isRefreshing`, `.when`, `.maybeWhen`, `.mapData` on Flutter's built-in `AsyncSnapshot<T>`.
+- **`BlocContextExtension`**: `context.sendAction<B, A>`, `context.showBlocDialog<B, T>`, and `context.showBlocBottomSheet<B, T>`.
+
+## Installation
+
+```yaml
+dependencies:
+  bloc: ^9.0.0
+  bloc_concurrency: ^0.3.2
+  flutter_bloc: ^9.1.1
+  flutter_bloc_arch_flow: ^2.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  bloc_test: ^10.0.0
+  fake_async: ^1.3.1
+```
+
+## Quick Start
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
+
+MultiBlocListener(
+  listeners: [
+    PresentationListener<CounterCubit, CounterUiEffect>(
+      listener: (context, effect) => switch (effect) {
+        ShowMilestoneSnackBar(:final count) => ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Milestone reached: $count!')),
+        ),
+      },
+    ),
+  ],
+  child: BlocBuilder<CounterCubit, AsyncSnapshot<int>>(
+    builder: (context, snapshot) => snapshot.when(
+      data: (count) => Text('Count: $count'),
+      error: (error, _) => Text('Error: $error'),
+      loading: () => const CircularProgressIndicator(),
+    ),
+  ),
+);
+```
+
+## Documentation & Example App
+
+- Full 2-Track Hybrid guide and runnable 2-tab Flutter app: [Repository README](https://github.com/minhuits/bloc_arch_flow#readme)
+- Bundled AI Agent Skill (`SKILL.md`): [`skills/bloc-arch-flow`](https://github.com/minhuits/bloc_arch_flow/tree/master/skills/bloc-arch-flow)

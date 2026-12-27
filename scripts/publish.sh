@@ -141,8 +141,10 @@ if [[ "$SKIP_CHECKS" == false ]]; then
   dart format --output=none --set-exit-if-changed \
     packages/bloc_arch_flow/lib \
     packages/bloc_arch_flow/test \
+    packages/bloc_arch_flow/example \
     packages/flutter_bloc_arch_flow/lib \
     packages/flutter_bloc_arch_flow/test \
+    packages/flutter_bloc_arch_flow/example \
     example/lib \
     example/test
 
