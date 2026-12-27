@@ -205,7 +205,7 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
 - `IsolateTask(topLevelFn, message).toEffect(...)`
 
 ### 4. 생명주기 Enum, 트랜스포머, 옵저버 & Context 헬퍼
-- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`, 순수 Dart 코어) & **`ConnectionStateExtension`** (`.isBusy`, `.when` / `.maybeWhen`, `bloc_arch_flow/flutter.dart`의 Flutter 내장 `ConnectionState` 확장).
+- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`, 순수 Dart 코어) 및 `bloc_arch_flow/flutter.dart`의 **`ConnectionStateExtension`** (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`) · **`AsyncSnapshotExtension`** (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`).
 - **`EventTransformerExtension`**: `restartable<E>().debounced(duration)`, `concurrent<E>().throttled(duration)`, `debounceRestartable<E>(duration)`.
 - **`FlowObserverMixin on BlocObserver`**: `onPresentation(bloc, effect)` 및 `onEffectCompleted(bloc, result)` 훅 추가.
 - **`BlocContextExtension`**: `context.sendAction<B, A>(action)`, `context.showBlocDialog<B, T>(...)`, `context.showBlocBottomSheet<B, T>(...)`.

@@ -46,6 +46,72 @@ extension ConnectionStateExtension on ConnectionState {
         ConnectionState.active => active != null ? active() : orElse(),
         ConnectionState.done => done != null ? done() : orElse(),
       };
+
+  /// Lifts this [ConnectionState] with optional [data] or [error] into an [AsyncSnapshot].
+  AsyncSnapshot<T> toSnapshot<T>({
+    T? data,
+    Object? error,
+    StackTrace stackTrace = StackTrace.empty,
+  }) {
+    if (error != null) {
+      return AsyncSnapshot<T>.withError(this, error, stackTrace);
+    }
+    if (data != null) {
+      return AsyncSnapshot<T>.withData(this, data);
+    }
+    return AsyncSnapshot<T>.nothing().inState(this);
+  }
+}
+
+/// Convenience helpers for Flutter's built-in [AsyncSnapshot].
+extension AsyncSnapshotExtension<T> on AsyncSnapshot<T> {
+  /// Whether this snapshot is reloading while already holding data or an error.
+  bool get isRefreshing => connectionState.isBusy && (hasData || hasError);
+
+  /// Matches this snapshot by error, data, none, or loading state.
+  R when<R>({
+    required R Function(T data) data,
+    required R Function(Object error, StackTrace? stackTrace) error,
+    required R Function() loading,
+    R Function()? none,
+  }) {
+    if (hasError) return error(this.error!, stackTrace);
+    if (hasData) return data(this.data as T);
+    if (connectionState == ConnectionState.none && none != null) return none();
+    return loading();
+  }
+
+  /// Matches this snapshot with optional handlers and an [orElse] fallback.
+  R maybeWhen<R>({
+    R Function(T data)? data,
+    R Function(Object error, StackTrace? stackTrace)? error,
+    R Function()? loading,
+    R Function()? none,
+    required R Function() orElse,
+  }) {
+    if (hasError && error != null) return error(this.error!, stackTrace);
+    if (hasData && data != null) return data(this.data as T);
+    if (connectionState == ConnectionState.none && none != null) return none();
+    if (!hasError && !hasData && connectionState != ConnectionState.none && loading != null) {
+      return loading();
+    }
+    return orElse();
+  }
+
+  /// Maps [data] to [R] while preserving [connectionState], [error], and [stackTrace].
+  AsyncSnapshot<R> mapData<R>(R Function(T data) transform) {
+    if (hasError) {
+      return AsyncSnapshot<R>.withError(
+        connectionState,
+        error!,
+        stackTrace ?? StackTrace.empty,
+      );
+    }
+    if (hasData) {
+      return AsyncSnapshot<R>.withData(connectionState, transform(data as T));
+    }
+    return AsyncSnapshot<R>.nothing().inState(connectionState);
+  }
 }
 
 /// Widget subscribing to a [PresentationSource] inside standard [MultiBlocListener].

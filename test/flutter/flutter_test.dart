@@ -72,6 +72,144 @@ void main() {
         equals('idle'),
       );
     });
+
+    test('toSnapshot lifts error, data, or empty state accurately', () {
+      final trace = StackTrace.current;
+
+      final errorSnap = ConnectionState.done.toSnapshot<int>(
+        data: 42,
+        error: 'boom',
+        stackTrace: trace,
+      );
+      expect(errorSnap.connectionState, equals(ConnectionState.done));
+      expect(errorSnap.hasError, isTrue);
+      expect(errorSnap.error, equals('boom'));
+      expect(errorSnap.stackTrace, equals(trace));
+
+      final dataSnap = ConnectionState.active.toSnapshot<int>(data: 42);
+      expect(dataSnap.connectionState, equals(ConnectionState.active));
+      expect(dataSnap.hasData, isTrue);
+      expect(dataSnap.data, equals(42));
+
+      final emptySnap = ConnectionState.waiting.toSnapshot<int>();
+      expect(emptySnap.connectionState, equals(ConnectionState.waiting));
+      expect(emptySnap.hasData, isFalse);
+      expect(emptySnap.hasError, isFalse);
+    });
+  });
+
+  group('AsyncSnapshotExtension', () {
+    test('isRefreshing distinguishes reload with data/error from initial loading', () {
+      expect(const AsyncSnapshot<int>.nothing().isRefreshing, isFalse);
+      expect(const AsyncSnapshot<int>.waiting().isRefreshing, isFalse);
+      expect(const AsyncSnapshot<int>.withData(ConnectionState.done, 1).isRefreshing, isFalse);
+      expect(
+        const AsyncSnapshot<int>.withData(ConnectionState.waiting, 1).isRefreshing,
+        isTrue,
+      );
+      expect(
+        const AsyncSnapshot<int>.withData(ConnectionState.active, 1).isRefreshing,
+        isTrue,
+      );
+      expect(
+        const AsyncSnapshot<int>.withError(ConnectionState.waiting, 'err').isRefreshing,
+        isTrue,
+      );
+    });
+
+    test('when branches on error, data, none, and loading in priority order', () {
+      String match(AsyncSnapshot<int> snap, {String Function()? none}) => snap.when(
+            data: (value) => 'data:$value',
+            error: (err, _) => 'error:$err',
+            loading: () => 'loading',
+            none: none,
+          );
+
+      expect(
+        match(const AsyncSnapshot<int>.withError(ConnectionState.done, 'fail')),
+        equals('error:fail'),
+      );
+      expect(
+        match(const AsyncSnapshot<int>.withData(ConnectionState.waiting, 7)),
+        equals('data:7'),
+      );
+      expect(
+        match(const AsyncSnapshot<int>.nothing(), none: () => 'idle'),
+        equals('idle'),
+      );
+      expect(
+        match(const AsyncSnapshot<int>.nothing()),
+        equals('loading'),
+      );
+      expect(
+        match(const AsyncSnapshot<int>.waiting(), none: () => 'idle'),
+        equals('loading'),
+      );
+    });
+
+    test('maybeWhen invokes matched handler or orElse fallback', () {
+      expect(
+        const AsyncSnapshot<int>.withData(ConnectionState.done, 3).maybeWhen(
+          data: (v) => 'v:$v',
+          orElse: () => 'else',
+        ),
+        equals('v:3'),
+      );
+      expect(
+        const AsyncSnapshot<int>.withError(ConnectionState.done, 'e').maybeWhen(
+          error: (e, _) => 'e:$e',
+          orElse: () => 'else',
+        ),
+        equals('e:e'),
+      );
+      expect(
+        const AsyncSnapshot<int>.nothing().maybeWhen(
+          none: () => 'none',
+          orElse: () => 'else',
+        ),
+        equals('none'),
+      );
+      expect(
+        const AsyncSnapshot<int>.nothing().maybeWhen(
+          loading: () => 'loading',
+          orElse: () => 'else',
+        ),
+        equals('else'),
+      );
+      expect(
+        const AsyncSnapshot<int>.waiting().maybeWhen(
+          loading: () => 'loading',
+          orElse: () => 'else',
+        ),
+        equals('loading'),
+      );
+      expect(
+        const AsyncSnapshot<int>.waiting().maybeWhen(
+          data: (v) => 'v:$v',
+          orElse: () => 'else',
+        ),
+        equals('else'),
+      );
+    });
+
+    test('mapData transforms data while preserving connectionState, error, and stackTrace', () {
+      final mappedData = const AsyncSnapshot<int>.withData(ConnectionState.active, 10)
+          .mapData((value) => 'n=$value');
+      expect(mappedData.connectionState, equals(ConnectionState.active));
+      expect(mappedData.data, equals('n=10'));
+
+      final trace = StackTrace.current;
+      final mappedError = AsyncSnapshot<int>.withError(ConnectionState.done, 'boom', trace)
+          .mapData((value) => '$value');
+      expect(mappedError.connectionState, equals(ConnectionState.done));
+      expect(mappedError.error, equals('boom'));
+      expect(mappedError.stackTrace, equals(trace));
+
+      final mappedWaiting = const AsyncSnapshot<int>.waiting().mapData((value) => '$value');
+      expect(mappedWaiting.connectionState, equals(ConnectionState.waiting));
+      expect(mappedWaiting.hasData, isFalse);
+      expect(mappedWaiting.hasError, isFalse);
+    });
   });
 
   group('PresentationListener & MultiBlocListener integration', () {

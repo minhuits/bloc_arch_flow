@@ -205,7 +205,7 @@ Offload CPU-bound work safely using top-level/static functions (runs via `Isolat
 - `IsolateTask(topLevelFn, message).toEffect(...)`
 
 ### 4. Lifecycle Enums, Transformers, Observer, & Context Helpers
-- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`) in pure Dart core & **`ConnectionStateExtension`** (`.isBusy`, `.when` / `.maybeWhen`) on Flutter's built-in `ConnectionState` in `bloc_arch_flow/flutter.dart`.
+- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`) in pure Dart core, plus **`ConnectionStateExtension`** (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`) and **`AsyncSnapshotExtension`** (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`) in `bloc_arch_flow/flutter.dart`.
 - **`EventTransformerExtension`**: `restartable<E>().debounced(duration)`, `concurrent<E>().throttled(duration)`, and `debounceRestartable<E>(duration)`.
 - **`FlowObserverMixin on BlocObserver`**: Adds `onPresentation(bloc, effect)` and `onEffectCompleted(bloc, result)` hooks.
 - **`BlocContextExtension`**: `context.sendAction<B, A>(action)`, `context.showBlocDialog<B, T>(...)`, `context.showBlocBottomSheet<B, T>(...)`.
