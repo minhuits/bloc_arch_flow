@@ -184,7 +184,7 @@ void main() {
       );
 
       final mappedRun = effects[3] as RunEffect<String, String>;
-      expect(mappedRun.scopeKeys, equals([#outer, #sub]));
+      expect(mappedRun.scopeKeys, equals([#outer, (#outer, #sub)]));
       expect(mappedRun.onError?.call('x', StackTrace.empty), equals('parent(childErr:x)'));
 
       final parentCtx = _FakeEffectContext<String, String>(CancelToken());

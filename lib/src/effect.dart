@@ -81,6 +81,10 @@ sealed class Effect<A, P> {
       );
 
   /// Creates a stream-subscription effect that auto-cancels on restart, close, or scope cancel.
+  ///
+  /// Recoverable exceptions are routed to [onError] when provided, while Dart
+  /// [Error]s (including `UncheckedError`) are never swallowed and always
+  /// escalate to `Bloc.onError`.
   static Effect<A, P> stream<A, P, T>(
     Stream<T> Function() create, {
     required A Function(T data) onData,
@@ -91,13 +95,15 @@ sealed class Effect<A, P> {
       Effect.run(
         (context) {
           final done = Completer<void>();
-          final subscription = create().listen(
+          StreamSubscription<T>? subscription;
+          subscription = create().listen(
             (data) => context.send(onData(data)),
             onError: (Object error, StackTrace stackTrace) {
-              if (onError != null) {
+              if (onError != null && error is! Error) {
                 context.send(onError(error, stackTrace));
-              } else if (!done.isCompleted) {
-                done.completeError(error, stackTrace);
+              } else {
+                unawaited(subscription?.cancel());
+                if (!done.isCompleted) done.completeError(error, stackTrace);
               }
             },
             onDone: () {
@@ -107,7 +113,7 @@ sealed class Effect<A, P> {
             cancelOnError: onError == null,
           );
           context.cancelToken.whenCancelled.then((_) async {
-            await subscription.cancel();
+            await subscription?.cancel();
             if (!done.isCompleted) done.complete();
           });
           return done.future;
@@ -151,7 +157,9 @@ sealed class Effect<A, P> {
                 body(_MappedEffectContext<A, P, PA, PP>(parentContext, action, presentation)),
             onError:
                 onError == null ? null : (error, stackTrace) => action(onError(error, stackTrace)),
-            scopeKeys: scopeKey == null ? scopeKeys : [scopeKey, ...scopeKeys],
+            scopeKeys: scopeKey == null
+                ? scopeKeys
+                : [scopeKey, for (final existing in scopeKeys) (scopeKey, existing)],
           ),
         CancelScopeEffect(scopeKey: final childScope) => CancelScopeEffect<PA, PP>(
             scopeKey == null ? childScope : (scopeKey, childScope),

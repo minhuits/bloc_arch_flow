@@ -9,7 +9,7 @@ topics:
   - state-management
 
 environment:
-  sdk: ">=3.5.0 <4.0.0"
+  sdk: ">=3.6.0 <4.0.0"
   flutter: ">=3.24.0"
 
 dependencies:
@@ -17,6 +17,7 @@ dependencies:
     sdk: flutter
   bloc: ^9.0.0
   bloc_concurrency: ^0.3.2
+  error_guard: ^1.2.3
   flutter_bloc: ^9.1.1
   meta: ^1.16.0
   nested: ^1.0.0

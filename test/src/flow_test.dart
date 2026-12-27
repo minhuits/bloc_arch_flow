@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:bloc_arch_flow/bloc_arch_flow.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:error_guard/error_guard.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -177,7 +178,11 @@ final class _AsyncFlowBloc extends ExplicitFlowBloc<_AsyncAction, List<String>, 
           ),
         _CaughtFail() => state.withEffect(
             Effect.run(
-              (_) async => throw StateError('caught'),
+              (_) async => throw CheckedException.create(
+                value: 'caught',
+                prefix: 'AsyncFlow',
+                errorMessage: const ErrorMessage('Recoverable failure.'),
+              ),
               onError: (e, _) => _Done('recovered:$e'),
             ),
           ),
@@ -588,7 +593,15 @@ void main() {
       bloc.add(const _CaughtFail());
       await expectLater(
         bloc.stream,
-        emitsThrough(contains('recovered:Bad state: caught')),
+        emitsThrough(
+          anyElement(
+            allOf(
+              startsWith('recovered:'),
+              contains('AsyncFlow'),
+              contains('Recoverable failure.'),
+            ),
+          ),
+        ),
       );
       expect(observer.results, contains(Result.failure));
 
@@ -699,5 +712,365 @@ void main() {
       await bloc.close();
       expect(cancelled, equals(['a', 'b']));
     });
+
+    test('2-level nested .optional cancels only inner scope while keeping outer alive', () async {
+      var outerCancelled = false;
+      var innerCancelled = false;
+      final outerController = StreamController<int>(onCancel: () => outerCancelled = true);
+      final innerController = StreamController<int>(onCancel: () => innerCancelled = true);
+
+      final bloc = _NestedOptionalBloc(
+        outerStreamFactory: () => outerController.stream,
+        innerStreamFactory: () => innerController.stream,
+      );
+
+      bloc
+        ..add(const _OpenOuter())
+        ..add(const _OuterWrap(_StartOuterStream()))
+        ..add(const _OuterWrap(_OpenInner()))
+        ..add(const _OuterWrap(_InnerWrap(_StartInnerStream())));
+      await Future<void>.delayed(Duration.zero);
+
+      outerController.add(1);
+      innerController.add(10);
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.outer?.outerTicks, equals(1));
+      expect(bloc.state.outer?.inner?.innerTicks, equals(10));
+      expect(outerCancelled, isFalse);
+      expect(innerCancelled, isFalse);
+
+      // Dismiss inner only -> inner stream is cancelled, outer stream stays alive!
+      bloc.add(const _OuterWrap(_CloseInner()));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(bloc.state.outer, isNotNull);
+      expect(bloc.state.outer?.inner, isNull);
+      expect(innerCancelled, isTrue);
+      expect(outerCancelled, isFalse);
+
+      outerController.add(2);
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.outer?.outerTicks, equals(2));
+
+      // Dismiss outer -> outer stream is cancelled too.
+      bloc.add(const _CloseOuter());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(bloc.state.outer, isNull);
+      expect(outerCancelled, isTrue);
+
+      await bloc.close();
+    });
   });
+
+  group('error_guard boundary (CheckedException vs Error/UncheckedError)', () {
+    BlocObserver? previousObserver;
+
+    setUp(() {
+      previousObserver = Bloc.observer;
+    });
+
+    tearDown(() {
+      final previous = previousObserver;
+      if (previous != null) Bloc.observer = previous;
+    });
+
+    test(
+        'routes CheckedException to onError and escalates UncheckedError/StateError to Bloc.onError',
+        () async {
+      final observer = _RecordingObserver();
+      Bloc.observer = observer;
+
+      final streamController = StreamController<int>.broadcast();
+      final bloc = _ErrorBoundaryBloc(() => streamController.stream);
+
+      // 1) CheckedException in run, task, and stream -> recovered via onError/onFailure.
+      bloc
+        ..add(const _TriggerRunChecked())
+        ..add(const _TriggerTaskChecked())
+        ..add(const _StartBoundaryStream());
+      await Future<void>.delayed(Duration.zero);
+
+      streamController.addError(
+        CheckedException.create(
+          value: 'stream',
+          prefix: 'Stream',
+          errorMessage: const ErrorMessage('Recoverable stream failure.'),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(bloc.state, contains('run:checked'));
+      expect(bloc.state, contains('task:checked'));
+      expect(bloc.state, contains('stream:checked'));
+      expect(observer.errors, isEmpty);
+
+      // 2) UncheckedError & StateError in run, task, and stream -> NEVER swallowed by onError!
+      bloc
+        ..add(const _TriggerRunUnchecked())
+        ..add(const _TriggerTaskStateError());
+      streamController.addError(
+        'bad-stream'.toUncheckedError(
+          prefix: 'Stream',
+          errorMessage: const ErrorMessage('Invariant broken.'),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      expect(bloc.state, isNot(contains('run:swallowed')));
+      expect(bloc.state, isNot(contains('task:swallowed')));
+      expect(bloc.state, isNot(contains('stream:swallowed')));
+      expect(observer.errors.whereType<UncheckedError<Object?>>(), hasLength(2));
+      expect(observer.errors.whereType<StateError>(), hasLength(1));
+
+      await bloc.close();
+      await streamController.close();
+    });
+  });
+}
+
+// ── 2-Level Nested .optional Regression Fixtures ──
+
+final class _InnerState {
+  const _InnerState({this.innerTicks = 0});
+  final int innerTicks;
+}
+
+sealed class _InnerAction {
+  const _InnerAction();
+}
+
+final class _StartInnerStream extends _InnerAction {
+  const _StartInnerStream();
+}
+
+final class _InnerTick extends _InnerAction {
+  const _InnerTick(this.value);
+  final int value;
+}
+
+final class _OuterState {
+  const _OuterState({this.outerTicks = 0, this.inner});
+  final int outerTicks;
+  final _InnerState? inner;
+
+  _OuterState copyWith({int? outerTicks, _InnerState? inner, bool clearInner = false}) =>
+      _OuterState(
+        outerTicks: outerTicks ?? this.outerTicks,
+        inner: clearInner ? null : (inner ?? this.inner),
+      );
+}
+
+sealed class _OuterAction {
+  const _OuterAction();
+}
+
+final class _StartOuterStream extends _OuterAction {
+  const _StartOuterStream();
+}
+
+final class _OuterTick extends _OuterAction {
+  const _OuterTick(this.value);
+  final int value;
+}
+
+final class _OpenInner extends _OuterAction {
+  const _OpenInner();
+}
+
+final class _CloseInner extends _OuterAction {
+  const _CloseInner();
+}
+
+final class _InnerWrap extends _OuterAction {
+  const _InnerWrap(this.action);
+  final _InnerAction action;
+}
+
+final class _RootOptionalState {
+  const _RootOptionalState({this.outer});
+  final _OuterState? outer;
+}
+
+sealed class _RootOptionalAction {
+  const _RootOptionalAction();
+}
+
+final class _OpenOuter extends _RootOptionalAction {
+  const _OpenOuter();
+}
+
+final class _CloseOuter extends _RootOptionalAction {
+  const _CloseOuter();
+}
+
+final class _OuterWrap extends _RootOptionalAction {
+  const _OuterWrap(this.action);
+  final _OuterAction action;
+}
+
+final class _NestedOptionalBloc extends StateFlowBloc<_RootOptionalAction, _RootOptionalState> {
+  _NestedOptionalBloc({
+    required Stream<int> Function() outerStreamFactory,
+    required Stream<int> Function() innerStreamFactory,
+  })  : _reducer = _build(outerStreamFactory, innerStreamFactory),
+        super(const _RootOptionalState());
+
+  final Reducer<_RootOptionalAction, _RootOptionalState, Object> _reducer;
+
+  static Reducer<_RootOptionalAction, _RootOptionalState, Object> _build(
+    Stream<int> Function() outerStreamFactory,
+    Stream<int> Function() innerStreamFactory,
+  ) {
+    FlowTransition<_InnerState, _InnerAction, Object> innerReducer(
+      _InnerState state,
+      _InnerAction action,
+    ) =>
+        switch (action) {
+          _StartInnerStream() => state.withEffect(
+              Effect.stream(innerStreamFactory, onData: _InnerTick.new),
+            ),
+          _InnerTick(:final value) => _InnerState(innerTicks: value).pure(),
+        };
+
+    FlowTransition<_OuterState, _OuterAction, Object> outerCore(
+      _OuterState state,
+      _OuterAction action,
+    ) =>
+        switch (action) {
+          _StartOuterStream() => state.withEffect(
+              Effect.stream(outerStreamFactory, onData: _OuterTick.new),
+            ),
+          _OuterTick(:final value) => state.copyWith(outerTicks: value).pure(),
+          _OpenInner() => state.copyWith(inner: const _InnerState()).pure(),
+          _CloseInner() => state.copyWith(clearInner: true).pure(),
+          _InnerWrap() => state.pure(),
+        };
+
+    final outerComposed = outerCore.optional(
+      child: innerReducer,
+      scopeKey: #inner,
+      getState: (s) => s.inner,
+      setState: (s, c) => s.copyWith(inner: c, clearInner: c == null),
+      extractAction: (a) => a is _InnerWrap ? a.action : null,
+      embedAction: _InnerWrap.new,
+    );
+
+    FlowTransition<_RootOptionalState, _RootOptionalAction, Object> rootCore(
+      _RootOptionalState state,
+      _RootOptionalAction action,
+    ) =>
+        switch (action) {
+          _OpenOuter() => const _RootOptionalState(outer: _OuterState()).pure(),
+          _CloseOuter() => const _RootOptionalState().pure(),
+          _OuterWrap() => state.pure(),
+        };
+
+    return rootCore.optional(
+      child: outerComposed,
+      scopeKey: #outer,
+      getState: (s) => s.outer,
+      setState: (_, c) => _RootOptionalState(outer: c),
+      extractAction: (a) => a is _OuterWrap ? a.action : null,
+      embedAction: _OuterWrap.new,
+    );
+  }
+
+  @override
+  FlowTransition<_RootOptionalState, _RootOptionalAction, Object> reduce(
+    _RootOptionalState state,
+    _RootOptionalAction action,
+  ) =>
+      _reducer(state, action);
+}
+
+// ── error_guard Boundary Regression Fixtures ──
+
+sealed class _BoundaryAction {
+  const _BoundaryAction();
+}
+
+final class _TriggerRunChecked extends _BoundaryAction {
+  const _TriggerRunChecked();
+}
+
+final class _TriggerRunUnchecked extends _BoundaryAction {
+  const _TriggerRunUnchecked();
+}
+
+final class _TriggerTaskChecked extends _BoundaryAction {
+  const _TriggerTaskChecked();
+}
+
+final class _TriggerTaskStateError extends _BoundaryAction {
+  const _TriggerTaskStateError();
+}
+
+final class _StartBoundaryStream extends _BoundaryAction {
+  const _StartBoundaryStream();
+}
+
+final class _BoundaryRecord extends _BoundaryAction {
+  const _BoundaryRecord(this.entry);
+  final String entry;
+}
+
+final class _ErrorBoundaryBloc extends StateFlowBloc<_BoundaryAction, List<String>> {
+  _ErrorBoundaryBloc(this._streamFactory) : super(const []);
+
+  final Stream<int> Function() _streamFactory;
+
+  @override
+  FlowTransition<List<String>, _BoundaryAction, Object> reduce(
+    List<String> state,
+    _BoundaryAction action,
+  ) =>
+      switch (action) {
+        _TriggerRunChecked() => state.withEffect(
+            Effect.run(
+              (_) async => throw CheckedException.create(
+                value: 'run',
+                prefix: 'Run',
+                errorMessage: const ErrorMessage('Expected failure.'),
+              ),
+              onError: (_, __) => const _BoundaryRecord('run:checked'),
+            ),
+          ),
+        _TriggerRunUnchecked() => state.withEffect(
+            Effect.run(
+              (_) async => throw 'run'.toUncheckedError(
+                prefix: 'Run',
+                errorMessage: const ErrorMessage('Bug in run.'),
+              ),
+              onError: (_, __) => const _BoundaryRecord('run:swallowed'),
+            ),
+          ),
+        _TriggerTaskChecked() => state.withEffect(
+            Effect.task(
+              (_) async => throw CheckedException.create(
+                value: 'task',
+                prefix: 'Task',
+                errorMessage: const ErrorMessage('Expected task failure.'),
+              ),
+              onSuccess: (Object? _) => const _BoundaryRecord('task:ok'),
+              onFailure: (_, __) => const _BoundaryRecord('task:checked'),
+            ),
+          ),
+        _TriggerTaskStateError() => state.withEffect(
+            Effect.task(
+              (_) async => throw StateError('broken task invariant'),
+              onSuccess: (Object? _) => const _BoundaryRecord('task:ok'),
+              onFailure: (_, __) => const _BoundaryRecord('task:swallowed'),
+            ),
+          ),
+        _StartBoundaryStream() => state.withEffect(
+            Effect.stream(
+              _streamFactory,
+              onData: (n) => _BoundaryRecord('stream:$n'),
+              onError: (e, _) => _BoundaryRecord(
+                e is CheckedException ? 'stream:checked' : 'stream:swallowed',
+              ),
+            ),
+          ),
+        _BoundaryRecord(:final entry) => [...state, entry].pure(),
+      };
 }

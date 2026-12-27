@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:bloc/bloc.dart';
+import 'package:error_guard/error_guard.dart';
 import 'package:meta/meta.dart';
 
 import 'flow.dart';
@@ -17,7 +18,7 @@ enum BufferOverflowPolicy {
   /// Drops the incoming effect and preserves existing buffered effects.
   dropNewest,
 
-  /// Throws a [StateError] when the buffer is full.
+  /// Throws an [UncheckedError] when the buffer is full.
   throwError,
 }
 
@@ -33,11 +34,19 @@ abstract interface class PresentationSource<P> {
 /// [maxBufferSize] and drained automatically when a listener subscribes.
 final class PresentationChannel<P> extends Stream<P> {
   /// Creates a [PresentationChannel].
+  ///
+  /// Throws an [UncheckedError] if [maxBufferSize] is not greater than zero.
   PresentationChannel({
     this.maxBufferSize = 64,
     this.overflowPolicy = BufferOverflowPolicy.dropOldest,
     this.allowMultipleListeners = false,
-  });
+  }) {
+    maxBufferSize.throwUncheckedIf(
+      (size) => size <= 0,
+      prefix: 'PresentationChannel',
+      errorMessage: const ErrorMessage('maxBufferSize must be greater than zero.'),
+    );
+  }
 
   /// The maximum number of effects buffered while no listener is attached.
   final int maxBufferSize;
@@ -81,7 +90,12 @@ final class PresentationChannel<P> extends Stream<P> {
         case BufferOverflowPolicy.dropNewest:
           return;
         case BufferOverflowPolicy.throwError:
-          throw StateError('PresentationChannel buffer overflow (max: $maxBufferSize)');
+          throw _buffer.length.toUncheckedError(
+            prefix: 'PresentationChannel',
+            errorMessage: ErrorMessage(
+              'PresentationChannel buffer overflow (max: $maxBufferSize).',
+            ),
+          );
       }
     }
     _buffer.addLast(effect);

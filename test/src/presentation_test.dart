@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:bloc_arch_flow/bloc_arch_flow.dart';
+import 'package:error_guard/error_guard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _TestObserver extends BlocObserver with FlowObserverMixin {
@@ -177,7 +178,22 @@ void main() {
       await channel.close();
     });
 
-    test('applies BufferOverflowPolicy.throwError', () async {
+    test('throws UncheckedError when maxBufferSize is zero or negative', () {
+      expect(
+        () => PresentationChannel<int>(maxBufferSize: 0),
+        throwsA(
+          isA<UncheckedError<int>>()
+              .having((e) => e.prefix, 'prefix', 'PresentationChannel')
+              .having((e) => e.stackTrace, 'stackTrace', isNotNull),
+        ),
+      );
+      expect(
+        () => PresentationChannel<int>(maxBufferSize: -1),
+        throwsA(isA<UncheckedError<int>>()),
+      );
+    });
+
+    test('applies BufferOverflowPolicy.throwError with structured UncheckedError', () async {
       final channel = PresentationChannel<int>(
         maxBufferSize: 2,
         overflowPolicy: BufferOverflowPolicy.throwError,
@@ -186,7 +202,14 @@ void main() {
         ..emit(1)
         ..emit(2);
 
-      expect(() => channel.emit(3), throwsA(isA<StateError>()));
+      expect(
+        () => channel.emit(3),
+        throwsA(
+          isA<UncheckedError<int>>()
+              .having((e) => e.prefix, 'prefix', 'PresentationChannel')
+              .having((e) => e.stackTrace, 'stackTrace', isNotNull),
+        ),
+      );
       await channel.close();
     });
 

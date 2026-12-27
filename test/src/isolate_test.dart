@@ -18,7 +18,7 @@ String _delayedEcho((String value, int delayMs) input) {
 }
 
 int _failingCompute(int value) {
-  throw ArgumentError('invalid:$value');
+  throw FormatException('invalid:$value');
 }
 
 sealed class _ComputeAction {
@@ -112,7 +112,7 @@ void main() {
 
     test('state.runInIsolate routes isolate exceptions to onFailure', () async {
       final bloc = _ComputeBloc()..add(const _RunFail(-1));
-      await expectLater(bloc.stream, emitsThrough(contains('error:Invalid argument')));
+      await expectLater(bloc.stream, emitsThrough(contains('error:FormatException: invalid:-1')));
       await bloc.close();
     });
 

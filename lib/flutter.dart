@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+// Keep flutter/material.dart for Flutter >=3.24 compatibility (deprecated on >=3.47).
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -91,6 +92,18 @@ class _PresentationListenerState<B extends PresentationSource<P>, P>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.bloc != null) return;
+    final next = context.read<B>();
+    if (!identical(_bloc, next)) {
+      _subscription?.cancel();
+      _bloc = next;
+      _subscribe(next);
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant PresentationListener<B, P> oldWidget) {
     super.didUpdateWidget(oldWidget);
     final next = widget.bloc ?? context.read<B>();
@@ -115,7 +128,12 @@ class _PresentationListenerState<B extends PresentationSource<P>, P>
   }
 
   @override
-  Widget buildWithChild(BuildContext context, Widget? child) => child ?? const SizedBox.shrink();
+  Widget buildWithChild(BuildContext context, Widget? child) {
+    if (widget.bloc == null) {
+      context.select<B, B>((bloc) => bloc);
+    }
+    return child ?? const SizedBox.shrink();
+  }
 }
 
 /// Convenience [BuildContext] helpers for dispatching actions and propagating blocs to overlays.

@@ -6,7 +6,7 @@
 
 `bloc_arch_flow`는 [`bloc`](https://pub.dev/packages/bloc)과 [`flutter_bloc`](https://pub.dev/packages/flutter_bloc)을 대체하지 않고, **MVI**(버퍼링 기반 1급 일회성 UI 이펙트)와 **TCA**(순수 동기 리듀서, 값 기반 이펙트, 클로저 리듀서 조합)의 핵심 장점을 Dart 3와 Flutter 철학에 맞게 얇고 정교하게 결합한 아키텍처 확장 패키지입니다.
 
-- **순수 Dart 코어 (`bloc_arch_flow/bloc_arch_flow.dart`)**: Flutter SDK import **0건**. `bloc`, `bloc_concurrency`, `stream_transform`, `meta`만 의존합니다.
+- **순수 Dart 코어 (`bloc_arch_flow/bloc_arch_flow.dart`)**: Flutter SDK import **0건**. `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta`만 의존합니다.
 - **최소 Flutter 레이어 (`bloc_arch_flow/flutter.dart`)**: `flutter_bloc`(`BlocProvider`, `BlocBuilder`, `BlocSelector`, `MultiBlocListener`, `context.select`)과 `nested`를 그대로 재사용합니다.
 - **제로 락인(Zero Lock-in)**: `fpdart` 강제 없음, `freezed` 강제 없음, `Never` 타입 0건, 런타임 테스트 패키지 의존성 0건.
 
@@ -16,7 +16,7 @@
 
 | 진입점 | 용도 | 의존성 |
 | :--- | :--- | :--- |
-| `package:bloc_arch_flow/bloc_arch_flow.dart` | 순수 Dart 비즈니스 로직, 도메인 모듈, CLI/서버 | `bloc`, `bloc_concurrency`, `stream_transform`, `meta` (Flutter import 0건) |
+| `package:bloc_arch_flow/bloc_arch_flow.dart` | 순수 Dart 비즈니스 로직, 도메인 모듈, CLI/서버 | `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta` (Flutter import 0건) |
 | `package:bloc_arch_flow/flutter.dart` | Flutter UI 레이어 (코어 자동 re-export) | `flutter`, `flutter_bloc`, `nested` |
 
 ---

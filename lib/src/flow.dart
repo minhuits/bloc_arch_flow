@@ -9,9 +9,9 @@ import 'package:meta/meta.dart';
 import 'package:stream_transform/stream_transform.dart';
 
 import 'effect.dart';
-import 'types.dart';
 import 'isolate.dart';
 import 'presentation.dart';
+import 'types.dart';
 
 /// Synchronous transition pairing the next state [S] with an [Effect].
 typedef FlowTransition<S, A, P> = (S state, Effect<A, P> effect);
@@ -150,11 +150,15 @@ extension ReducerExtension<A, S, P> on Reducer<A, S, P> {
             Effect<A, P>.cancelScope((scopeKey, removed)),
         ];
         final extracted = extractAction(action);
-        if (extracted == null || !nextStates.containsKey(extracted.$1)) {
+        if (extracted == null) {
           return (afterParent, Effect.merge([parentEffect, ...cancels]));
         }
         final (key, childAction) = extracted;
-        final (updated, rawEffect) = child(nextStates[key] as CS, childAction);
+        final currentChild = nextStates[key];
+        if (currentChild == null) {
+          return (afterParent, Effect.merge([parentEffect, ...cancels]));
+        }
+        final (updated, rawEffect) = child(currentChild, childAction);
         final mapped = rawEffect.map(
           action: (mappedAction) => embedAction(key, mappedAction),
           presentation: embedPresentation,
@@ -307,7 +311,7 @@ mixin FlowMixin<A, S, P> on Bloc<A, S> implements PresentationSource<P> {
         if (!token.isCancelled && !isClosed) {
           _notifyResult(Result.failure);
           final onError = run.onError;
-          if (onError != null) {
+          if (onError != null && error is! Error) {
             add(onError(error, stackTrace));
           } else {
             addError(error, stackTrace);

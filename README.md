@@ -6,7 +6,7 @@
 
 `bloc_arch_flow` evolves [`bloc`](https://pub.dev/packages/bloc) and [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) by absorbing the best ideas from **MVI** (buffered one-off UI presentation effects) and **TCA** (pure synchronous reducers, value-based effects, and closure reducer composition) while staying 100% idiomatic to Dart 3 and Flutter.
 
-- **Pure Dart Core (`bloc_arch_flow/bloc_arch_flow.dart`)**: Zero Flutter SDK imports. Depends only on `bloc`, `bloc_concurrency`, `stream_transform`, and `meta`.
+- **Pure Dart Core (`bloc_arch_flow/bloc_arch_flow.dart`)**: Zero Flutter SDK imports. Depends only on `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, and `meta`.
 - **Thin Flutter Layer (`bloc_arch_flow/flutter.dart`)**: Reuses `flutter_bloc` (`BlocProvider`, `BlocBuilder`, `BlocSelector`, `MultiBlocListener`, `context.select`) and `nested` without reinventing widgets.
 - **Zero Lock-in**: No `fpdart`, no `freezed` requirement, no `Never` types, and zero test packages in runtime `dependencies`.
 
@@ -16,7 +16,7 @@
 
 | Entry Point | Target | Imports |
 | :--- | :--- | :--- |
-| `package:bloc_arch_flow/bloc_arch_flow.dart` | Pure Dart business logic, domain modules, CLI/server | `bloc`, `bloc_concurrency`, `stream_transform`, `meta` (0 Flutter imports) |
+| `package:bloc_arch_flow/bloc_arch_flow.dart` | Pure Dart business logic, domain modules, CLI/server | `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta` (0 Flutter imports) |
 | `package:bloc_arch_flow/flutter.dart` | Flutter UI layer (re-exports core) | `flutter`, `flutter_bloc`, `nested` |
 
 ---

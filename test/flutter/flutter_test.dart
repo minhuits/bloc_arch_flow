@@ -163,6 +163,54 @@ void main() {
       await tester.pump();
       expect(received, equals(['fromA', 'fromB']));
     });
+
+    testWidgets(
+      're-subscribes via didChangeDependencies when ancestor BlocProvider.value swaps bloc',
+      (tester) async {
+        final blocA = _DemoBloc();
+        final blocB = _DemoBloc();
+        addTearDown(blocA.close);
+        addTearDown(blocB.close);
+        final received = <String>[];
+        var listenerBuilds = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: _ProviderSwapHost(
+              bloc: blocA,
+              onEffect: received.add,
+              onBuild: () => listenerBuilds++,
+            ),
+          ),
+        );
+
+        blocA.add(const _TriggerToast('fromA'));
+        await tester.pump();
+        expect(received, equals(['fromA']));
+
+        // State emissions on the same bloc must NOT trigger extra listener rebuilds.
+        final buildsBeforeIncrement = listenerBuilds;
+        blocA.add(const _Increment());
+        await tester.pump();
+        expect(listenerBuilds, equals(buildsBeforeIncrement));
+
+        // Swap ancestor BlocProvider.value to blocB while PresentationListener stays in a const subtree.
+        await tester.pumpWidget(
+          MaterialApp(
+            home: _ProviderSwapHost(
+              bloc: blocB,
+              onEffect: received.add,
+              onBuild: () => listenerBuilds++,
+            ),
+          ),
+        );
+
+        blocA.add(const _TriggerToast('ignoredAfterSwap'));
+        blocB.add(const _TriggerToast('fromB'));
+        await tester.pump();
+        expect(received, equals(['fromA', 'fromB']));
+      },
+    );
   });
 
   group('BlocContextExtension', () {
@@ -246,4 +294,46 @@ void main() {
       expect(find.text('count:3'), findsOneWidget);
     });
   });
+}
+
+final class _ProviderSwapHost extends StatelessWidget {
+  const _ProviderSwapHost({
+    required this.bloc,
+    required this.onEffect,
+    required this.onBuild,
+  });
+
+  final _DemoBloc bloc;
+  final void Function(String effect) onEffect;
+  final VoidCallback onBuild;
+
+  static void Function(String effect)? activeOnEffect;
+  static VoidCallback? activeOnBuild;
+
+  @override
+  Widget build(BuildContext context) {
+    activeOnEffect = onEffect;
+    activeOnBuild = onBuild;
+    return BlocProvider<_DemoBloc>.value(
+      value: bloc,
+      child: const _ConstListenerSubtree(),
+    );
+  }
+}
+
+final class _ConstListenerSubtree extends StatelessWidget {
+  const _ConstListenerSubtree();
+
+  static void _handleEffect(BuildContext context, String effect) {
+    _ProviderSwapHost.activeOnEffect?.call(effect);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _ProviderSwapHost.activeOnBuild?.call();
+    return const PresentationListener<_DemoBloc, String>(
+      listener: _handleEffect,
+      child: SizedBox.shrink(),
+    );
+  }
 }
