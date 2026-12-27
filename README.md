@@ -127,8 +127,9 @@ Pure synchronous reducers returning a Dart 3 Record `FlowTransition<S, A, P> = (
 *(For blocs without UI presentation effects, use `StateFlowBloc<A, S>`, `ExplicitStateFlowBloc<A, S>`, or `StateFlowMixin<A, S>` — zero `Never` types required.)*
 
 ```dart
-import 'package:bloc_arch_flow/bloc_arch_flow.dart';
+import 'package:bloc_arch_flow/flutter.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter/widgets.dart';
 
 String computeSummary(List<String> items) => '${items.length} items';
 
@@ -153,7 +154,7 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
   ) =>
       switch (action) {
         QueryChanged(:final query) => state
-            .copyWith(query: query, connection: FlowConnectionState.waiting)
+            .copyWith(query: query, connection: ConnectionState.waiting)
             .withEffect(
               Effect.task(
                 (token) => searchCatalog(query, cancelToken: token),
@@ -162,7 +163,7 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
               ),
             ),
         ComputeSummaryTapped() => state
-            .copyWith(connection: FlowConnectionState.active)
+            .copyWith(connection: ConnectionState.active)
             .runInIsolate(
               computeSummary,
               state.itemNames,
@@ -170,10 +171,10 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
               onFailure: (e, _) => SearchFailed(e.toString()),
             ),
         SearchCompleted(:final items) => state
-            .copyWith(items: items, connection: FlowConnectionState.done)
+            .copyWith(items: items, connection: ConnectionState.done)
             .pure(),
         SummaryComputed(:final summary) => state
-            .copyWith(summary: summary, connection: FlowConnectionState.done)
+            .copyWith(summary: summary, connection: ConnectionState.done)
             .pure(),
         _ => state.pure(),
       };
@@ -204,7 +205,7 @@ Offload CPU-bound work safely using top-level/static functions (runs via `Isolat
 - `IsolateTask(topLevelFn, message).toEffect(...)`
 
 ### 4. Lifecycle Enums, Transformers, Observer, & Context Helpers
-- **`Result`** (`success`, `failure`) & **`FlowConnectionState`** (`none`, `waiting`, `active`, `done`, `.isBusy`) with `.when` / `.maybeWhen` and Flutter `ConnectionState` bridges (`toConnectionState()`, `toFlowConnectionState()`).
+- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`) in pure Dart core & **`ConnectionStateExtension`** (`.isBusy`, `.when` / `.maybeWhen`) on Flutter's built-in `ConnectionState` in `bloc_arch_flow/flutter.dart`.
 - **`EventTransformerExtension`**: `restartable<E>().debounced(duration)`, `concurrent<E>().throttled(duration)`, and `debounceRestartable<E>(duration)`.
 - **`FlowObserverMixin on BlocObserver`**: Adds `onPresentation(bloc, effect)` and `onEffectCompleted(bloc, result)` hooks.
 - **`BlocContextExtension`**: `context.sendAction<B, A>(action)`, `context.showBlocDialog<B, T>(...)`, `context.showBlocBottomSheet<B, T>(...)`.

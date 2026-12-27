@@ -127,8 +127,9 @@ Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`를 반�
 *(UI 이펙트가 없는 경우 `StateFlowBloc<A, S>`, `ExplicitStateFlowBloc<A, S>`, `StateFlowMixin<A, S>`를 사용하세요 — `Never` 타입 불필요.)*
 
 ```dart
-import 'package:bloc_arch_flow/bloc_arch_flow.dart';
+import 'package:bloc_arch_flow/flutter.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter/widgets.dart';
 
 String computeSummary(List<String> items) => '${items.length}개 항목';
 
@@ -153,7 +154,7 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
   ) =>
       switch (action) {
         QueryChanged(:final query) => state
-            .copyWith(query: query, connection: FlowConnectionState.waiting)
+            .copyWith(query: query, connection: ConnectionState.waiting)
             .withEffect(
               Effect.task(
                 (token) => searchCatalog(query, cancelToken: token),
@@ -162,7 +163,7 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
               ),
             ),
         ComputeSummaryTapped() => state
-            .copyWith(connection: FlowConnectionState.active)
+            .copyWith(connection: ConnectionState.active)
             .runInIsolate(
               computeSummary,
               state.itemNames,
@@ -170,10 +171,10 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
               onFailure: (e, _) => SearchFailed(e.toString()),
             ),
         SearchCompleted(:final items) => state
-            .copyWith(items: items, connection: FlowConnectionState.done)
+            .copyWith(items: items, connection: ConnectionState.done)
             .pure(),
         SummaryComputed(:final summary) => state
-            .copyWith(summary: summary, connection: FlowConnectionState.done)
+            .copyWith(summary: summary, connection: ConnectionState.done)
             .pure(),
         _ => state.pure(),
       };
@@ -204,7 +205,7 @@ final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, Ca
 - `IsolateTask(topLevelFn, message).toEffect(...)`
 
 ### 4. 생명주기 Enum, 트랜스포머, 옵저버 & Context 헬퍼
-- **`Result`** (`success`, `failure`) & **`FlowConnectionState`** (`none`, `waiting`, `active`, `done`, `.isBusy`): `.when` / `.maybeWhen` 및 Flutter `ConnectionState` 양방향 브리지(`toConnectionState()`, `toFlowConnectionState()`).
+- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`, 순수 Dart 코어) & **`ConnectionStateExtension`** (`.isBusy`, `.when` / `.maybeWhen`, `bloc_arch_flow/flutter.dart`의 Flutter 내장 `ConnectionState` 확장).
 - **`EventTransformerExtension`**: `restartable<E>().debounced(duration)`, `concurrent<E>().throttled(duration)`, `debounceRestartable<E>(duration)`.
 - **`FlowObserverMixin on BlocObserver`**: `onPresentation(bloc, effect)` 및 `onEffectCompleted(bloc, result)` 훅 추가.
 - **`BlocContextExtension`**: `context.sendAction<B, A>(action)`, `context.showBlocDialog<B, T>(...)`, `context.showBlocBottomSheet<B, T>(...)`.

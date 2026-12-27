@@ -17,7 +17,7 @@
 * **Value-Based `Effect<A, P>` & `CancelToken`:** Added `none`, `send`, `present`, `run`, `task`, `stream`, `cancelScope`, `merge`, `mergedWith`, and zero-cost `extension type CancelToken`.
 * **Zero-Codegen Reducer Composition (`ReducerExtension`):** Added `.combinedWith`, `.scoped`, `.optional` (auto `cancelScope` on dismiss), and `.keyed` (auto `cancelScope` on removal).
 * **Background Isolate Tasks:** Added `IsolateTask<M, R>`, `callback.inIsolate`, and `state.runInIsolate` with transparent Web fallback.
-* **Ergonomics & Flutter Helpers:** Added `FlowStateExtension`, `FlowTransitionExtension`, `EventTransformerExtension` (`.debounced`, `.throttled`), `debounceRestartable`, `Result`, `FlowConnectionState` (with Flutter `ConnectionState` bridges), `FlowObserverMixin`, and `BlocContextExtension` (`sendAction`, `showBlocDialog`, `showBlocBottomSheet`).
+* **Ergonomics & Flutter Helpers:** Added `FlowStateExtension`, `FlowTransitionExtension`, `EventTransformerExtension` (`.debounced`, `.throttled`), `debounceRestartable`, `Result`, `ConnectionStateExtension` (`.isBusy`, `.when`, `.maybeWhen` on Flutter `ConnectionState`), `FlowObserverMixin`, and `BlocContextExtension` (`sendAction`, `showBlocDialog`, `showBlocBottomSheet`).
 * **Rebuilt Example App & Docs:** Replaced `example/` with a 2-tab Track A + Track B demo app (zero `fpdart`/`freezed`) and passing widget tests, plus full v2.0 documentation and migration guide.
 
 ---

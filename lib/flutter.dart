@@ -13,16 +13,10 @@ import 'bloc_arch_flow.dart';
 
 export 'bloc_arch_flow.dart';
 
-/// Bridges [FlowConnectionState] to Flutter's native [ConnectionState].
-extension FlowConnectionStateFlutterExtension on FlowConnectionState {
-  /// Returns the 1:1 equivalent Flutter [ConnectionState].
-  ConnectionState toConnectionState() => ConnectionState.values[index];
-}
-
-/// Bridges Flutter's native [ConnectionState] to [FlowConnectionState] and `when`.
-extension ConnectionStateFlowExtension on ConnectionState {
-  /// Returns the 1:1 equivalent pure-Dart [FlowConnectionState].
-  FlowConnectionState toFlowConnectionState() => FlowConnectionState.values[index];
+/// Convenience helpers for Flutter's built-in [ConnectionState].
+extension ConnectionStateExtension on ConnectionState {
+  /// Whether work is currently active ([ConnectionState.waiting] or [ConnectionState.active]).
+  bool get isBusy => this == ConnectionState.waiting || this == ConnectionState.active;
 
   /// Matches this Flutter [ConnectionState] exhaustively.
   R when<R>({

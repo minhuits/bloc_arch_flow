@@ -28,19 +28,15 @@ final class _DemoBloc extends FlowBloc<_UiAction, int, String> {
 }
 
 void main() {
-  group('ConnectionState 1:1 bridge', () {
-    test('round-trips every FlowConnectionState and Flutter ConnectionState', () {
-      for (final state in FlowConnectionState.values) {
-        final flutterState = state.toConnectionState();
-        expect(flutterState.toFlowConnectionState(), equals(state));
-      }
-      expect(FlowConnectionState.none.toConnectionState(), equals(ConnectionState.none));
-      expect(FlowConnectionState.waiting.toConnectionState(), equals(ConnectionState.waiting));
-      expect(FlowConnectionState.active.toConnectionState(), equals(ConnectionState.active));
-      expect(FlowConnectionState.done.toConnectionState(), equals(ConnectionState.done));
+  group('ConnectionStateExtension', () {
+    test('isBusy is true only for waiting and active', () {
+      expect(ConnectionState.none.isBusy, isFalse);
+      expect(ConnectionState.waiting.isBusy, isTrue);
+      expect(ConnectionState.active.isBusy, isTrue);
+      expect(ConnectionState.done.isBusy, isFalse);
     });
 
-    test('ConnectionStateFlowExtension.when and maybeWhen match all branches', () {
+    test('when matches all four branches exhaustively', () {
       String label(ConnectionState state) => state.when(
             none: () => 'none',
             waiting: () => 'waiting',
@@ -52,10 +48,24 @@ void main() {
       expect(label(ConnectionState.waiting), equals('waiting'));
       expect(label(ConnectionState.active), equals('active'));
       expect(label(ConnectionState.done), equals('done'));
+    });
 
+    test('maybeWhen invokes matched branch or orElse fallback', () {
       expect(
-        ConnectionState.waiting.maybeWhen(waiting: () => 'busy', orElse: () => 'idle'),
+        ConnectionState.none.maybeWhen(none: () => 'empty', orElse: () => 'other'),
+        equals('empty'),
+      );
+      expect(
+        ConnectionState.waiting.maybeWhen(waiting: () => 'busy', orElse: () => 'other'),
         equals('busy'),
+      );
+      expect(
+        ConnectionState.active.maybeWhen(active: () => 'streaming', orElse: () => 'other'),
+        equals('streaming'),
+      );
+      expect(
+        ConnectionState.done.maybeWhen(done: () => 'finished', orElse: () => 'other'),
+        equals('finished'),
       );
       expect(
         ConnectionState.done.maybeWhen(waiting: () => 'busy', orElse: () => 'idle'),

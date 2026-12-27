@@ -139,7 +139,7 @@ final class CatalogState {
     this.query = '',
     this.filter = const FilterState(),
     this.items = _allCatalogItems,
-    this.connection = FlowConnectionState.none,
+    this.connection = ConnectionState.none,
     this.lastResult,
     this.summary,
     this.cartCount = 0,
@@ -149,7 +149,7 @@ final class CatalogState {
   final String query;
   final FilterState filter;
   final List<CatalogItem> items;
-  final FlowConnectionState connection;
+  final ConnectionState connection;
   final Result? lastResult;
   final String? summary;
   final int cartCount;
@@ -159,7 +159,7 @@ final class CatalogState {
     String? query,
     FilterState? filter,
     List<CatalogItem>? items,
-    FlowConnectionState? connection,
+    ConnectionState? connection,
     Result? lastResult,
     String? summary,
     int? cartCount,
@@ -297,7 +297,7 @@ final class CatalogBloc
   _coreReduce(CatalogState state, CatalogAction action) => switch (action) {
     QueryChanged(:final query) =>
       state
-          .copyWith(query: query, connection: FlowConnectionState.waiting)
+          .copyWith(query: query, connection: ConnectionState.waiting)
           .withEffect(
             Effect.task(
               (_) async {
@@ -323,14 +323,14 @@ final class CatalogBloc
       state
           .copyWith(
             items: items,
-            connection: FlowConnectionState.done,
+            connection: ConnectionState.done,
             lastResult: Result.success,
           )
           .pure(),
     SearchFailed(:final message) =>
       state
           .copyWith(
-            connection: FlowConnectionState.done,
+            connection: ConnectionState.done,
             lastResult: Result.failure,
           )
           .present(ShowCatalogSnackBar('Search failed: $message')),
@@ -350,7 +350,7 @@ final class CatalogBloc
           .present(ShowCatalogSnackBar('Added "$itemName" to cart')),
     ComputeSummaryTapped() =>
       state
-          .copyWith(connection: FlowConnectionState.active)
+          .copyWith(connection: ConnectionState.active)
           .runInIsolate(
             computeCatalogSummary,
             [for (final item in state.items) item.name],
@@ -361,7 +361,7 @@ final class CatalogBloc
       state
           .copyWith(
             summary: summary,
-            connection: FlowConnectionState.done,
+            connection: ConnectionState.done,
             lastResult: Result.success,
           )
           .pure(),
@@ -380,7 +380,7 @@ final class CatalogBloc
             items: _allCatalogItems,
             clearModal: true,
             clearSummary: true,
-            connection: FlowConnectionState.none,
+            connection: ConnectionState.none,
           )
           .present(const ShowCatalogSnackBar('Catalog cleared')),
     ConfirmModalActionWrapped(action: ConfirmModalDismissed()) =>
