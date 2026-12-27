@@ -72,6 +72,26 @@ publish_cmd_for() {
   fi
 }
 
+wait_for_pub_dev_index() {
+  local pkg="$1"
+  local version="$2"
+  local max_attempts=12
+  local attempt=1
+
+  log "Waiting for $pkg ($version) to be indexed on pub.dev..."
+  while [[ $attempt -le $max_attempts ]]; do
+    if command -v curl >/dev/null 2>&1; then
+      if curl -sf "https://pub.dev/api/packages/${pkg}" | grep -q "\"version\":\"${version}\""; then
+        log "$pkg ($version) is now live on pub.dev."
+        return 0
+      fi
+    fi
+    sleep 5
+    attempt=$((attempt + 1))
+  done
+  log "Proceeding after wait; pub.dev index check timed out for $pkg ($version)."
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run)
@@ -162,7 +182,11 @@ if [[ "$SKIP_CHECKS" == false ]]; then
   (cd "$ROOT_DIR/example" && dart analyze --fatal-infos --fatal-warnings && flutter test)
 fi
 
+total_targets=${#TARGET_PACKAGES[@]}
+current_index=0
+
 for pkg in "${TARGET_PACKAGES[@]}"; do
+  current_index=$((current_index + 1))
   pkg_dir="$ROOT_DIR/packages/$pkg"
   version="$(read_version "$pkg_dir/pubspec.yaml")"
   [[ -n "$version" ]] || die "Could not read version from $pkg_dir/pubspec.yaml"
@@ -179,12 +203,13 @@ for pkg in "${TARGET_PACKAGES[@]}"; do
     set -e
     printf '%s\n' "$publish_output"
 
-    if [[ $publish_status -ne 0 ]]; then
-      if [[ "$publish_output" == *"already exists"* ]]; then
-        log "$pkg ($version) already exists on pub.dev; skipping."
-      else
-        die "Failed to publish $pkg ($version) (exit code $publish_status)."
-      fi
+    published_now=false
+    if [[ $publish_status -eq 0 ]]; then
+      published_now=true
+    elif [[ "$publish_output" == *"already exists"* ]]; then
+      log "$pkg ($version) already exists on pub.dev; skipping."
+    else
+      die "Failed to publish $pkg ($version) (exit code $publish_status)."
     fi
 
     if [[ "$CREATE_TAGS" == true ]]; then
@@ -195,6 +220,10 @@ for pkg in "${TARGET_PACKAGES[@]}"; do
         git tag -a "$tag_name" -m "Release $pkg $version"
         log "Created tag $tag_name"
       fi
+    fi
+
+    if [[ "$published_now" == true && $current_index -lt $total_targets ]]; then
+      wait_for_pub_dev_index "$pkg" "$version"
     fi
   fi
 done

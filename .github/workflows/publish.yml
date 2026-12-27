@@ -88,18 +88,30 @@ jobs:
 
       - name: Publish package (dry-run or OIDC live)
         working-directory: packages/${{ steps.target.outputs.package }}
+        shell: bash
         run: |
           PKG="${{ steps.target.outputs.package }}"
-          if [[ "${{ steps.target.outputs.dry_run }}" == "true" ]]; then
-            if [[ "$PKG" == "bloc_arch_flow" ]]; then
-              dart pub publish --dry-run
-            else
-              flutter pub publish --dry-run
-            fi
+          if [[ "$PKG" == "bloc_arch_flow" ]]; then
+            PUB_TOOL="dart"
           else
-            if [[ "$PKG" == "bloc_arch_flow" ]]; then
-              dart pub publish --force
-            else
-              flutter pub publish --force
+            PUB_TOOL="flutter"
+          fi
+
+          if [[ "${{ steps.target.outputs.dry_run }}" == "true" ]]; then
+            "$PUB_TOOL" pub publish --dry-run
+            exit 0
+          fi
+
+          set +e
+          OUTPUT="$("$PUB_TOOL" pub publish --force 2>&1)"
+          STATUS=$?
+          set -e
+          printf '%s\n' "$OUTPUT"
+
+          if [[ $STATUS -ne 0 ]]; then
+            if [[ "$OUTPUT" == *"already exists"* ]]; then
+              echo "$PKG already exists on pub.dev; skipping."
+              exit 0
             fi
+            exit "$STATUS"
           fi
