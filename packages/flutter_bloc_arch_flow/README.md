@@ -8,6 +8,14 @@ Flutter bindings for [`bloc_arch_flow`](https://pub.dev/packages/bloc_arch_flow)
 - **`AsyncSnapshotExtension<T>`**: `.isRefreshing`, `.when`, `.maybeWhen`, `.mapData` on Flutter's built-in `AsyncSnapshot<T>`.
 - **`BlocContextExtension`**: `context.sendAction<B, A>`, `context.showBlocDialog<B, T>`, and `context.showBlocBottomSheet<B, T>`.
 
+## Why `flutter_bloc_arch_flow`?
+
+Keep 100% of your `flutter_bloc` widgets (`BlocProvider`, `BlocBuilder`, `MultiBlocListener`, `bloc_test`) and solve the most frequent Flutter Bloc friction points with zero lock-in:
+- **One-off UI events without state pollution**: Drop `PresentationListener` straight into `MultiBlocListener` (drains pre-mount buffered effects once).
+- **No `ProviderNotFoundException` in overlays**: Propagate blocs into dialogs and bottom sheets with `context.showBlocDialog` / `context.showBlocBottomSheet`.
+- **Ergonomic async UI without custom wrapper classes**: Match Flutter's built-in `AsyncSnapshot` with `.when`, `.maybeWhen`, `.isRefreshing`, and `.mapData`.
+- **Adopt incrementally**: Start with Track A (`Cubit + PresentationMixin`) on one screen, and use Track B (`ExplicitFlowBloc`) only on complex async features.
+
 ## Installation
 
 ```yaml

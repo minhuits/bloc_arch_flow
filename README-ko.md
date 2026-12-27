@@ -12,6 +12,24 @@
 
 ---
 
+## 왜 `bloc_arch_flow`인가요?
+
+기존 `BlocProvider`, `BlocBuilder`, `MultiBlocListener`, `bloc_test`를 100% 그대로 유지한 채, **화면 1개부터 점진적으로** 도입할 수 있습니다.
+
+| `bloc` / `flutter_bloc` 실무 불편점 | `bloc_arch_flow` 해결 방식 |
+| :--- | :--- |
+| 스낵바·다이얼로그·네비게이션이 `State`를 오염시키거나 마운트 전 유실됨 | `with PresentationMixin<P>` + `PresentationListener` (FIFO 버퍼링 · 단일 소비자) |
+| 다이얼로그·바텀시트 경계에서 반복되는 `ProviderNotFoundException` | `context.showBlocDialog` / `context.showBlocBottomSheet` |
+| 로딩·에러·재조회 UI 분기 보일러플레이트 | `ConnectionStateExtension` · `AsyncSnapshotExtension` (`.when`, `.isRefreshing`, `.mapData`) |
+| `on<E>` 안에 상태 변경·비동기·`StreamSubscription` 정리가 뒤섞임 | 순수 동기 `reduce(state, action) -> (nextState, effect)` + 값 기반 `Effect` |
+| `restartable()`/`droppable()` 누락으로 인한 레이스 컨디션·중복 제출 | `ExplicitFlowBloc` (암묵적 폴백 없음 — 액션별 동시성 정책 명시 강제) |
+| 모달 닫힘·리스트 항목 삭제 시 잔여 API/스트림 누수 | `.optional` / `.keyed` 자동 `Effect.cancelScope` 취소 |
+| 무거운 연산의 UI 스레드 블로킹 및 Isolate 클로저 캡처 크래시 | `state.runInIsolate` / `IsolateTask` (최상위 함수 분리 + 웹 자동 폴백) |
+
+**언제 굳이 쓰지 않아도 되나요?** 화면 몇 개짜리 단순 CRUD 앱이고 일회성 이펙트나 복잡한 비동기 취소가 없다면 순수 `Cubit`/`Bloc`만으로 충분합니다. 단순 화면은 **Track A**로 가볍게 시작하고, 복잡한 화면에만 **Track B**를 선택 적용하세요.
+
+---
+
 ## 패키지 구성 (`bloc` vs `flutter_bloc` 완전 분리)
 
 | 패키지 | 용도 | 의존성 |

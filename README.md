@@ -12,6 +12,24 @@
 
 ---
 
+## Why `bloc_arch_flow`?
+
+Keep 100% of your existing `BlocProvider`, `BlocBuilder`, `MultiBlocListener`, and `bloc_test` setup—adopt incrementally on one screen at a time without rewriting your app.
+
+| Common `bloc` / `flutter_bloc` Pain Point | How `bloc_arch_flow` Solves It |
+| :--- | :--- |
+| One-off SnackBars, dialogs, or navigation pollute `State` or drop before mount | `with PresentationMixin<P>` + `PresentationListener` (FIFO buffered, single-consumer) |
+| `ProviderNotFoundException` inside dialogs and bottom sheets | `context.showBlocDialog` / `context.showBlocBottomSheet` |
+| Boilerplate loading/error/refresh UI branching (`AsyncValue`-style) | `ConnectionStateExtension` & `AsyncSnapshotExtension` (`.when`, `.isRefreshing`, `.mapData`) |
+| Async logic, state mutation, and `StreamSubscription` cleanup tangled in `on<E>` | Pure synchronous `reduce(state, action) -> (nextState, effect)` + value `Effect` |
+| Forgotten `restartable()` / `droppable()` causing race conditions or duplicate submits | `ExplicitFlowBloc` (no implicit fallback—every action's concurrency policy is explicit) |
+| Leaked API/stream work when modals close or list items are removed | `.optional` / `.keyed` automatic `Effect.cancelScope` cancellation |
+| Heavy JSON/crypto work blocking the UI thread or crashing isolate closures | `state.runInIsolate` / `IsolateTask` (safe top-level separation + Web fallback) |
+
+**When you don't need it:** If your app only has a few simple CRUD screens with no one-off UI effects or complex async cancellation, plain `Cubit` / `Bloc` is already enough. Start with **Track A** on simple screens and opt into **Track B** only where complexity justifies it.
+
+---
+
 ## Packages (`bloc` vs `flutter_bloc` Separation)
 
 | Package | Target | Dependencies |
