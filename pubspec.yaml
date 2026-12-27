@@ -8,3 +8,6 @@ workspace:
   - packages/bloc_arch_flow
   - packages/flutter_bloc_arch_flow
   - example
+
+dev_dependencies:
+  coverage: ^1.15.0

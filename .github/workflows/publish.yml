@@ -1,0 +1,105 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'bloc_arch_flow-v*'
+      - 'flutter_bloc_arch_flow-v*'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package to publish'
+        required: true
+        type: choice
+        options:
+          - bloc_arch_flow
+          - flutter_bloc_arch_flow
+      dry_run:
+        description: 'Run pub publish --dry-run instead of live publish'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to pub.dev
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve target package and mode
+        id: target
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            PKG="${{ inputs.package }}"
+            DRY_RUN="${{ inputs.dry_run }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            if [[ "$TAG" == bloc_arch_flow-v* ]]; then
+              PKG="bloc_arch_flow"
+              TAG_VERSION="${TAG#bloc_arch_flow-v}"
+            elif [[ "$TAG" == flutter_bloc_arch_flow-v* ]]; then
+              PKG="flutter_bloc_arch_flow"
+              TAG_VERSION="${TAG#flutter_bloc_arch_flow-v}"
+            else
+              echo "Unsupported tag format: $TAG" >&2
+              exit 1
+            fi
+            PUBSPEC_VERSION="$(awk '/^version:[[:space:]]*/ { print $2; exit }' "packages/$PKG/pubspec.yaml")"
+            if [[ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]]; then
+              echo "Tag version ($TAG_VERSION) does not match packages/$PKG/pubspec.yaml ($PUBSPEC_VERSION)." >&2
+              exit 1
+            fi
+            DRY_RUN="false"
+          fi
+          echo "package=$PKG" >> "$GITHUB_OUTPUT"
+          echo "dry_run=$DRY_RUN" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install workspace dependencies
+        run: flutter pub get
+
+      - name: Run pre-publish checks
+        run: |
+          PKG="${{ steps.target.outputs.package }}"
+          dart format --output=none --set-exit-if-changed "packages/$PKG/lib" "packages/$PKG/test"
+          (cd "packages/$PKG" && dart analyze --fatal-infos --fatal-warnings)
+          if [[ "$PKG" == "bloc_arch_flow" ]]; then
+            (cd "packages/$PKG" && dart test)
+          else
+            (cd "packages/$PKG" && flutter test)
+          fi
+
+      - name: Publish package (dry-run or OIDC live)
+        working-directory: packages/${{ steps.target.outputs.package }}
+        run: |
+          PKG="${{ steps.target.outputs.package }}"
+          if [[ "${{ steps.target.outputs.dry_run }}" == "true" ]]; then
+            if [[ "$PKG" == "bloc_arch_flow" ]]; then
+              dart pub publish --dry-run
+            else
+              flutter pub publish --dry-run
+            fi
+          else
+            if [[ "$PKG" == "bloc_arch_flow" ]]; then
+              dart pub publish --force
+            else
+              flutter pub publish --force
+            fi
+          fi
