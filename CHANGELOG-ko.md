@@ -2,6 +2,27 @@
 
 ---
 
+## 2.0.0
+
+### 호환성 변경 (Breaking Changes)
+
+* **`bloc` · `flutter_bloc` 중심 v2.0 전면 재설계:** 기존 `MviCubit`, `TcaBloc`, `TcaEffect`, `TcaReducer`, `LogicState`, `BlocArchMvi`, `BlocArchTca` 및 커스텀 `test_suite` 클래스를 제거했습니다.
+* **Pub Workspace 모노레포 분리:** 순수 Dart 패키지 `packages/bloc_arch_flow`(Flutter SDK 의존 0건)와 Flutter 바인딩 패키지 `packages/flutter_bloc_arch_flow`(`bloc_arch_flow` 자동 re-export)로 완전 분리했습니다.
+* **에이전트 스킬 제공:** `build_runner` 코드젠 대신 무코드젠 사용성을 제공하는 `skills/bloc-arch-flow/SKILL.md`(`references/patterns.md`, `references/migration-v2.md` 포함)를 추가했습니다.
+* **의존성 정화:** 런타임 `dependencies`에서 `fpdart`, `flutter_test`, `bloc_test`, `mocktail`을 완전히 제거했습니다.
+
+### 기능 (Feat)
+
+* **Track A — 버퍼링 기반 일회성 UI 이펙트 채널:** `PresentationChannel<P>`(FIFO 버퍼링, 단일 소비자 assert, 안전 드레인), `PresentationSource<P>`, `PresentationMixin<P> on Closable`, 그리고 표준 `MultiBlocListener`와 호환되는 `PresentationListener`를 추가했습니다.
+* **Track B — 순수 리듀서 & 값 기반 이펙트:** `FlowMixin<A, S, P>`, `FlowBloc<A, S, P>`, `ExplicitFlowBloc<A, S, P>`(암묵적 폴백 없는 명시적 `registerFlows()`), 그리고 `Never` 타입이 필요 없는 `StateFlowBloc`/`ExplicitStateFlowBloc`/`StateFlowMixin` 별칭을 추가했습니다.
+* **값 기반 `Effect<A, P>` & `CancelToken`:** `none`, `send`, `present`, `run`, `task`, `stream`, `cancelScope`, `merge`, `mergedWith`와 제로 오버헤드 `extension type CancelToken`을 추가했습니다.
+* **무코드젠 리듀서 조합 (`ReducerExtension`):** `.combinedWith`, `.scoped`, `.optional`(닫힘 시 자동 `cancelScope`), `.keyed`(키 제거 시 자동 `cancelScope`)를 추가했습니다.
+* **백그라운드 Isolate 연산:** 웹 폴백을 지원하는 `IsolateTask<M, R>`, `callback.inIsolate`, `state.runInIsolate`를 추가했습니다.
+* **사용성 확장 & Flutter 헬퍼:** `FlowStateExtension`, `FlowTransitionExtension`, `EventTransformerExtension`(`.debounced`, `.throttled`), `debounceRestartable`, `Result`, `ConnectionStateExtension`(`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`), `AsyncSnapshotExtension`(`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`), `FlowObserverMixin`, `BlocContextExtension`(`sendAction`, `showBlocDialog`, `showBlocBottomSheet`)를 추가했습니다.
+* **예제 앱 및 문서 전면 개편:** `fpdart`/`freezed` 없는 2-탭(Track A / Track B) 데모 앱과 통과하는 위젯 테스트로 `example/`을 재작성하고 v2.0 문서 및 마이그레이션 가이드를 반영했습니다.
+
+---
+
 ## 1.1.0
 
 ### 기능 (Feat)

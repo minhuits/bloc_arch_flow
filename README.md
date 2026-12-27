@@ -1,699 +1,264 @@
-[한국어](https://github.com/minhuits/bloc_arch_flow/blob/master/README-ko.md) | [English](https://github.com/minhuits/bloc_arch_flow/blob/master/README.md)
+[한국어](README-ko.md) | [English](README.md)
 
 ---
 
-# Bloc Architecture Flow (bloc\_arch\_flow)
+# bloc_arch_flow (v2.0.0)
 
-`bloc_arch_flow` is a Dart package that extends Flutter's BLoC (Business Logic Component) pattern by integrating
-predictable architectural patterns like **MVI (Model-View-Intent)** and **TCA (The Composable Architecture)**. This
-package helps structure state management logic and makes it easier to test by promoting a single-responsibility
-principle.
+`bloc_arch_flow` evolves [`bloc`](https://pub.dev/packages/bloc) and [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) by absorbing the best ideas from **MVI** (buffered one-off UI presentation effects) and **TCA** (pure synchronous reducers, value-based effects, and closure reducer composition) while staying 100% idiomatic to Dart 3 and Flutter.
 
-## 🚀 Key Features
-
-### 1. MVI (Model-View-Intent) Pattern Support
-
-The `MviCubit` abstract class helps you manage **one-off side effects (Effects)** separately from the state. You can
-handle UI actions like showing a snackbar or navigating to a new screen independently of state changes, which clearly
-separates UI and business logic.
-
-#### Core
-
-- `effects`
-- `emitEffect`
-- `emitNewState`
-- `close`
-
-#### Type
-
-- `TcaEffect`
-- `TcaReducer`
-
-#### MviCubit
-
-- `onIntent`
-- `handleIntentPerform`
-- `handleIntentPerformAsync`
-
-### 2. TCA (The Composable Architecture) Pattern Support
-
-The `TcaBloc` abstract class enables a **purely functional reducer**-based architecture. All business logic is defined
-within the reducer, which creates a predictable and easily testable state flow.
-
-#### TcaCoreMixin
-
-- `effectBuilder`
-- `parallelEffectBuilder`
-- `reduce`
-- `sideEffect`
-
-#### TcaBloc
-
-- `handleAction`
-
-#### LogicState
-
-- `LogicState`
-
-### 3. Test Suite
-
-`BlocBaseTestSuite` is a base class for BLoC/Cubit testing. It automates test environment setups like `setUp` and
-`tearDown`, making your test code more concise and reusable.
-
-#### BlocBaseTestSuite
-
-- `buildMockEnvironment`
-- `buildInitialState`
-- `buildMockBaseBloc`
-- `initTestSuite`
-
-#### TestSuiteUtilityMixin
-
-- `whenSuccessTask`
-- `whenFailureTask`
-- `whenSuccess`
-- `whenFailure`
-
-#### TcaBlocTestSuite
-
-- `reduceTest`
-- `effectBuilderTest`
-- `testEffect`
-- `testReducer`
-- `testSequence`
-- `step`
-
-#### Step
-
-- `ReducerStep`
-- `ReducerStepAction`
+- **Pure Dart Core (`packages/bloc_arch_flow`)**: Zero Flutter SDK dependencies (even in `dev_dependencies`). Depends only on `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, and `meta`.
+- **Thin Flutter Package (`packages/flutter_bloc_arch_flow`)**: Re-exports `bloc_arch_flow` and reuses `flutter_bloc` (`BlocProvider`, `BlocBuilder`, `BlocSelector`, `MultiBlocListener`, `context.select`) and `nested` without reinventing widgets.
+- **Agent-Native Ergonomics (`skills/bloc-arch-flow`)**: Ships an Agent Skill (`SKILL.md`) instead of `build_runner` codegen — zero `.g.dart` clutter, zero `analyzer` conflicts, zero `fpdart`/`freezed` lock-in, zero `Never` types.
 
 ---
 
-## 📦 Installation
+## Packages (`bloc` vs `flutter_bloc` Separation)
 
-Add the following dependencies to your `pubspec.yaml` file.
+| Package | Target | Dependencies |
+| :--- | :--- | :--- |
+| [`bloc_arch_flow`](packages/bloc_arch_flow/) | Pure Dart business logic, domain modules, CLI/server | `bloc`, `bloc_concurrency`, `error_guard`, `stream_transform`, `meta` (0 Flutter SDK deps) |
+| [`flutter_bloc_arch_flow`](packages/flutter_bloc_arch_flow/) | Flutter UI layer (re-exports `bloc_arch_flow`) | `flutter`, `bloc_arch_flow`, `flutter_bloc`, `nested` |
+| [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) | AI coding assistant workflow skill | Track A/B scaffolding, `.scoped`/`.optional`/`.keyed`, Isolate, Flutter UI, tests, v1→v2 migration |
+
+---
+
+## Installation
+
+### Pure Dart package / CLI / server
 
 ```yaml
 dependencies:
-  fpdart: ^1.1.1
-  flutter_bloc: ^9.1.1
   bloc: ^9.0.0
-  bloc_arch_flow: ^1.1.0
+  bloc_concurrency: ^0.3.2
+  bloc_arch_flow: ^2.0.0
+
+dev_dependencies:
+  test: ^1.25.0
+  bloc_test: ^10.0.0
+  fake_async: ^1.3.1
+```
+
+### Flutter app / package
+
+```yaml
+dependencies:
+  bloc: ^9.0.0
+  bloc_concurrency: ^0.3.2
+  flutter_bloc: ^9.1.1
+  flutter_bloc_arch_flow: ^2.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   bloc_test: ^10.0.0
-  mocktail: ^1.0.4
+  fake_async: ^1.3.1
 ```
 
-> **Note**: For immutable state management, we highly recommend using the `freezed` package.
+---
 
------
+## 2-Track Hybrid Architecture Guide
 
-## 💡 Architecture Selection Guide
+Choose the lightest track that fits each feature—both share the exact same `PresentationChannel` and `flutter_bloc` ecosystem.
 
-Not sure which architecture to use? This guide helps you determine the most suitable pattern for your project. Follow
-the questions in order.
+### Track A: Simple Screens — `Cubit` / `Bloc` + `PresentationMixin<P>`
 
-### **Question 1: Are most of your app's state changes simple and direct?**
-
-* **Yes** → Use **Cubit**
-* **No** → Go to Question 2
-
-### **Question 2: In addition to state changes, do you need side effects like displaying a snackbar or navigating to a new
-
-page based on a user's intent?**
-
-* **Yes** → Use **MVI**
-* **No** → Go to Question 3
-
-### **Question 3: Is your business logic very complex, requiring multiple user events to interact sequentially and change
-
-the state?**
-
-* **Yes** → Use **Bloc**
-* **No** → Go to Question 4
-
-### **Question 4: Do you want to separate your business logic into pure functions and build a clear action loop where the
-
-success or failure of an asynchronous task leads to the next action?**
-
-* **Yes** → Use **TCA**
-* **No** → Re-evaluate your needs and go back to Question 1.
-
------
-
-## 📖 Usage Examples
-
-### MVI (Model-View-Intent)
-
-The `MviCubit` provides a clean structure for handling intents and their related state and side effects.
+Add buffered, single-consumer one-off UI effects (SnackBars, navigation, dialogs) to any standard `Cubit` or `Bloc` in one line. Effects emitted before a widget mounts are buffered in FIFO order and drained safely once `PresentationListener` subscribes.
 
 ```dart
-// MVI pattern applied to a Cubit
-class CounterMviCubit extends MviCubit<CounterIntent, CounterState, CounterEffect> {
-  CounterMviCubit(this._environment) : super(CounterState.initial());
+import 'package:bloc_arch_flow/bloc_arch_flow.dart';
+import 'package:bloc/bloc.dart';
 
-  final CounterEnvironment _environment;
-
-  @override
-  Future<void> onIntent(CounterIntent intent) async {
-    await intent.when(
-      increment: () {
-        emit(state.copyWith(count: state.count + 1));
-      },
-      decrement: () {
-        emit(state.copyWith(count: state.count - 1));
-      },
-      incrementAsync: () async {
-        emit(state.copyWith(isLoading: true, error: null));
-        await handleIntentPerformAsync<Exception, int>(
-          task: _environment.performAsyncIncrement(currentCount: state.count),
-          logicState: logicState(),
-        );
-      },
-      reset: () {
-        emit(CounterState.initial());
-      },
-    );
-  }
-
-  LogicState<CounterState, int, Exception> logicState() {
-    return LogicState<CounterState, int, Exception>(
-      onSuccess: (int success, CounterState currentState) {
-        emitEffect(const CounterEffect.showToast('Incremented successfully!'));
-        return emitNewState(currentState.copyWith(count: success, isLoading: false));
-      },
-      onFailure: (Exception failure, CounterState currentState) {
-        emitEffect(CounterEffect.showToast(failure.toString()));
-        return emitNewState(currentState.copyWith(isLoading: false, error: failure.toString()));
-      },
-    );
-  }
+sealed class CounterUiEffect {
+  const CounterUiEffect();
 }
 
-// INTENT
-@freezed
-sealed class CounterIntent with _$CounterIntent {
-  const factory CounterIntent.increment() = Increment;
-
-  const factory CounterIntent.decrement() = Decrement;
-
-  const factory CounterIntent.incrementAsync() = IncrementAsync;
-
-  const factory CounterIntent.reset() = Reset;
+final class ShowMilestoneSnackBar extends CounterUiEffect {
+  const ShowMilestoneSnackBar(this.count);
+  final int count;
 }
 
-// EFFECT
-@freezed
-sealed class CounterEffect with _$CounterEffect {
-  const factory CounterEffect.showToast(String message) = ShowToast;
+final class CounterCubit extends Cubit<int> with PresentationMixin<CounterUiEffect> {
+  CounterCubit() : super(0);
 
-  const factory CounterEffect.navigateTo(String route) = NavigateTo;
-
-  const factory CounterEffect.playSound(String soundAsset) = PlaySound;
-}
-
-// STATE
-@freezed
-abstract class CounterState with _$CounterState {
-  const factory CounterState({
-    @Default(0) int count,
-    @Default(false) bool isLoading,
-    String? error,
-  }) = _CounterState;
-
-  factory CounterState.initial() => const CounterState();
-}
-
-// ENVIRONMENT
-class CounterEnvironment {
-  TaskEither<Exception, int> performAsyncIncrement({required int currentCount}) {
-    return TaskEither.tryCatch(() async {
-      await Future.delayed(const Duration(seconds: 1));
-      if (currentCount >= 5) {
-        throw Exception("Cannot increment beyond 5!");
-      }
-      return currentCount + 1;
-    }, (e, s) => e is Exception ? e : Exception(e.toString()));
+  void increment() {
+    final next = state + 1;
+    emit(next);
+    if (next % 5 == 0) emitPresentation(ShowMilestoneSnackBar(next));
   }
 }
 ```
 
-### TCA (The Composable Architecture)
-
-The `TcaBloc` enables a purely functional reducer approach for predictable state changes.
+Attach `PresentationListener` directly inside standard `flutter_bloc` `MultiBlocListener`, and propagate blocs across dialogs with `context.showBlocDialog`:
 
 ```dart
-// TCA pattern applied to a BLoC
-final class CounterTcaBloc extends TcaBloc<CounterActions, CounterState, CounterEnvironment> {
-  CounterTcaBloc(CounterEnvironment environment)
-      : super(initialState: CounterState.initial(), environment: environment);
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
 
-  @override
-  TcaReducer<CounterActions, CounterState> reduce(
-    CounterActions action,
-    CounterState currentState,
-    CounterEnvironment environment,
-  ) {
-    return action.when(
-      increment: () {
-        final CounterState newState = currentState.copyWith(count: currentState.count + 1);
-        return TcaReducer.pure(newState: newState, action: const CounterActions.none());
+MultiBlocListener(
+  listeners: [
+    PresentationListener<CounterCubit, CounterUiEffect>(
+      listener: (context, effect) => switch (effect) {
+        ShowMilestoneSnackBar(:final count) =>
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Milestone reached: $count!')),
+          ),
       },
-      decrement: () {
-        final CounterState newState = currentState.copyWith(count: currentState.count - 1);
-        return TcaReducer.pure(newState: newState, action: const CounterActions.none());
-      },
-      incrementAsync: () {
-        final CounterState newState = currentState.copyWith(isLoading: true, error: null);
-        final effect = effectBuilder<Object, int>(
-          task: environment.performAsyncIncrement(currentCount: currentState.count),
-          onSuccess: (newCount) {
-            return CounterActions.success(newCount);
-          },
-          onFailure: (error) {
-            final String errorMessage = error is Exception ? error.toString() : 'Unknown error';
-            return CounterActions.failed(errorMessage);
-          },
-        );
-        return TcaReducer.withEffect(newState: newState, effect: effect);
-      },
-      reset: () {
-        final CounterState newState = CounterState.initial();
-        return TcaReducer.pure(newState: newState, action: const CounterActions.none());
-      },
-      success: (int newCount) {
-        final CounterState newState = currentState.copyWith(
-          isLoading: false,
-          count: newCount,
-          error: null,
-        );
-        return TcaReducer.pure(newState: newState, action: const CounterActions.none());
-      },
-      failed: (String error) {
-        final CounterState newState = currentState.copyWith(
-          isLoading: false,
-          error: error,
-          count: currentState.count,
-        );
-        return TcaReducer.pure(newState: newState, action: const CounterActions.none());
-      },
-      none: () {
-        return TcaReducer.pure(newState: currentState, action: const CounterActions.none());
-      },
-      runBothTasks: () {
-        final effect = parallelEffectBuilder(
-          effects: [
-            effectBuilder(
-              task: environment.performAsyncIncrement(currentCount: currentState.count),
-              onSuccess: (newCount) => CounterActions.success(newCount),
-              onFailure: (error) => CounterActions.failed(error.toString()),
-            ),
+    ),
+  ],
+  child: BlocBuilder<CounterCubit, int>(
+    builder: (context, count) => Text('$count'),
+  ),
+);
 
-            effectBuilder(
-              task: environment.performAsyncIncrement(currentCount: currentState.count),
-              onSuccess: (_) => CounterActions.success(0),
-              onFailure: (error) => CounterActions.failed(error.toString()),
-            ),
-          ],
-          onSuccess: (successList) {
-            final newCount = (successList.first as AsyncIncrementSuccess).newCount;
-            return CounterActions.bothTasksSucceeded(newCount);
-          },
-          onFailure: (failure) {
-            final error = (failure as AsyncIncrementFailed).error;
-            return CounterActions.anyTaskFailed(error);
-          },
-        );
-        return TcaReducer.withEffect(
-          newState: currentState.copyWith(isLoading: true),
-          effect: effect,
-        );
-      },
-      bothTasksSucceeded: (newCount) {
-        final newState = currentState.copyWith(count: newCount, isLoading: false, error: null);
-        return TcaReducer.pure(newState: newState, action: const CounterActions.none());
-      },
-      anyTaskFailed: (error) {
-        final newState = currentState.copyWith(isLoading: false, error: error);
-        return TcaReducer.pure(newState: newState, action: const CounterActions.none());
-      },
-    );
-  }
-}
-
-// Actions
-@freezed
-sealed class CounterActions with _$CounterActions {
-  const factory CounterActions.increment() = IncrementTCA;
-
-  const factory CounterActions.decrement() = DecrementTCA;
-
-  const factory CounterActions.incrementAsync() = IncrementAsyncTCA;
-
-  const factory CounterActions.reset() = ResetTCA;
-
-  const factory CounterActions.success(int newCount) = AsyncIncrementSuccess;
-
-  const factory CounterActions.failed(String error) = AsyncIncrementFailed;
-
-  const factory CounterActions.bothTasksSucceeded(int newCount) = BothTasksSucceeded;
-
-  const factory CounterActions.anyTaskFailed(String error) = AnyTaskFailed;
-
-  const factory CounterActions.runBothTasks() = RunBothTasks;
-
-  const factory CounterActions.none() = NoneTCA;
-}
-
-// INTENT
-@freezed
-sealed class CounterIntent with _$CounterIntent {
-  const factory CounterIntent.increment() = Increment;
-
-  const factory CounterIntent.decrement() = Decrement;
-
-  const factory CounterIntent.incrementAsync() = IncrementAsync;
-
-  const factory CounterIntent.reset() = Reset;
-}
-
-// EFFECT
-@freezed
-sealed class CounterEffect with _$CounterEffect {
-  const factory CounterEffect.showToast(String message) = ShowToast;
-
-  const factory CounterEffect.navigateTo(String route) = NavigateTo;
-
-  const factory CounterEffect.playSound(String soundAsset) = PlaySound;
-}
-
-// STATE
-@freezed
-abstract class CounterState with _$CounterState {
-  const factory CounterState({
-    @Default(0) int count,
-    @Default(false) bool isLoading,
-    String? error,
-  }) = _CounterState;
-
-  factory CounterState.initial() => const CounterState();
-}
-
-// ENVIRONMENT
-class CounterEnvironment {
-  TaskEither<Exception, int> performAsyncIncrement({required int currentCount}) {
-    return TaskEither.tryCatch(() async {
-      await Future.delayed(const Duration(seconds: 1));
-      if (currentCount >= 5) {
-        throw Exception("Cannot increment beyond 5!");
-      }
-      return currentCount + 1;
-    }, (e, s) => e is Exception ? e : Exception(e.toString()));
-  }
-}
-```
-
-## Test Suite
-
-Use the `BlocBaseTestSuite` to simplify your test environment setup and make tests more readable.
-
-### MVI
-
-```dart
-class CounterMock extends Mock implements CounterEnvironment {}
-
-typedef CounterCubit =
-MviCubitTestSuite<CounterMviCubit, CounterIntent, CounterState, CounterEffect, CounterEnvironment>;
-
-// Test code using BlocBaseTestSuite
-class CounterCubitTestSuite extends CounterCubit {
-  @override
-  CounterState buildInitialState() => CounterState.initial();
-
-  @override
-  CounterMviCubit buildMockBaseBloc() => CounterMviCubit(mockEnvironment);
-
-  @override
-  CounterEnvironment buildMockEnvironment() => CounterMock();
-}
-
-void main() {
-  final CounterCubitTestSuite testSuite = CounterCubitTestSuite();
-
-  group('CounterMviCubit', () {
-    testSuite.initTestSuite();
-
-    testSuite.testState(
-      'The count must increase by 1 when the Increment Intent occurs.',
-      intent: const CounterIntent.increment(),
-      expectedState: const CounterState(count: 1),
-    );
-
-    testSuite.testState(
-      'The count must be reduced by 1 when an increment intent occurs.',
-      intent: const CounterIntent.decrement(),
-      expectedState: const CounterState(count: -1),
-    );
-
-    testSuite.testSideEffect(
-      'Toast effects must be generated when successful IncrementAsync.',
-      intent: const CounterIntent.incrementAsync(),
-      expectedEffect: const CounterEffect.showToast('Incremented successfully!'),
-      setUp: () {
-        when(
-              () =>
-              testSuite.mockEnvironment.performAsyncIncrement(
-                currentCount: any(named: 'currentCount'),
-              ),
-        ).thenAnswer((_) => testSuite.whenSuccessTask(1));
-      },
-    );
-
-    testSuite.testSideEffect(
-      'Toast effects must be generated when successful IncrementAsync.',
-      intent: const CounterIntent.incrementAsync(),
-      expectedEffect: const CounterEffect.showToast('Exception: Cannot increment beyond 5!'),
-      setUp: () {
-        when(
-              () =>
-              testSuite.mockEnvironment.performAsyncIncrement(
-                currentCount: any(named: 'currentCount'),
-              ),
-        ).thenAnswer((_) => testSuite.whenFailureTask(Exception('Cannot increment beyond 5!')));
-      },
-    );
-
-    testSuite.testCubitGroup(
-      'IncrementAsync success must be loaded, final and toast effect.',
-      intent: const CounterIntent.incrementAsync(),
-      loadingState: const CounterState(isLoading: true),
-      finalState: const CounterState(count: 1, isLoading: false),
-      expectedEffect: const CounterEffect.showToast('Incremented successfully!'),
-      wait: const Duration(seconds: 1, milliseconds: 1),
-      setUp: () {
-        when(
-              () =>
-              testSuite.mockEnvironment.performAsyncIncrement(
-                currentCount: any(named: 'currentCount'),
-              ),
-        ).thenAnswer((_) => testSuite.whenSuccessTask(1));
-      },
-    );
-
-    testSuite.testCubitGroup(
-      'IncrementAsync failures must result in error status and error toast effect.',
-      intent: const CounterIntent.incrementAsync(),
-      loadingState: const CounterState(isLoading: true),
-      finalState: const CounterState(
-        isLoading: false,
-        error: 'Exception: Cannot increment beyond 5!',
+// Safely access CounterCubit inside a dialog without ProviderNotFoundException:
+await context.showBlocDialog<CounterCubit, void>(
+  builder: (dialogContext) => AlertDialog(
+    title: const Text('Reset?'),
+    actions: [
+      TextButton(
+        onPressed: () {
+          dialogContext.read<CounterCubit>().emit(0);
+          Navigator.of(dialogContext).pop();
+        },
+        child: const Text('Confirm'),
       ),
-      wait: const Duration(seconds: 1, milliseconds: 50),
-      expectedEffect: const CounterEffect.showToast('Exception: Cannot increment beyond 5!'),
-      setUp: () {
-        when(
-              () =>
-              testSuite.mockEnvironment.performAsyncIncrement(
-                currentCount: any(named: 'currentCount'),
-              ),
-        ).thenAnswer((_) => testSuite.whenFailureTask(Exception('Cannot increment beyond 5!')));
-      },
+    ],
+  ),
+);
+```
+
+---
+
+### Track B: Complex Domains — `FlowBloc` & `ExplicitFlowBloc`
+
+Pure synchronous reducers returning a Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`.
+
+#### `FlowBloc` vs `ExplicitFlowBloc` (Unhandled Action Behavior)
+
+| Class | Registration | Unhandled Action Behavior | Best For |
+| :--- | :--- | :--- | :--- |
+| **`FlowBloc<A, S, P>`** | Automatic root `onFlow<A>(transformer: concurrent())` | Every subtype of `A` is routed to `reduce`. | Standard pure-reducer features without per-action transformers. |
+| **`ExplicitFlowBloc<A, S, P>`** | Explicit `onFlow<SubAction>(transformer: ...)` in `registerFlows()` | **No implicit root fallback** — dispatching an unregistered action throws standard `bloc` `StateError`. | Complex features where every action's concurrency policy (`restartable`, `droppable`, `sequential`) must be explicit. |
+| **`FlowMixin<A, S, P>`** | Mix onto any `Bloc<A, S>` (`HydratedBloc`, `ReplayBloc`, etc.) | Call `initFlow()` or `onFlow<SubAction>()` in constructor. | Custom `Bloc` subclasses. |
+
+*(For blocs without UI presentation effects, use `StateFlowBloc<A, S>`, `ExplicitStateFlowBloc<A, S>`, or `StateFlowMixin<A, S>` — zero `Never` types required.)*
+
+```dart
+import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart';
+
+String computeSummary(List<String> items) => '${items.length} items';
+
+final class CatalogBloc extends ExplicitFlowBloc<CatalogAction, CatalogState, CatalogUiEffect> {
+  CatalogBloc() : super(const CatalogState());
+
+  @override
+  void registerFlows() {
+    onFlow<QueryChanged>(
+      transformer: restartable<QueryChanged>().debounced(const Duration(milliseconds: 250)),
     );
-  });
-}
-```
-
-### TCA
-
-```dart
-class MockCounter extends Mock implements CounterEnvironment {}
-
-// TcaBlocTestSuite<B extends TcaBloc<A, S, E>, A, S, E>
-typedef CounterBloc =
-TcaBlocTestSuite<CounterTcaBloc, CounterActions, CounterState, CounterEnvironment>;
-
-class CounterBlocTestSuite extends CounterBloc {
-  @override
-  CounterState buildInitialState() => const CounterState();
-
-  @override
-  CounterTcaBloc buildMockBaseBloc() => CounterTcaBloc(mockEnvironment);
-
-  @override
-  CounterEnvironment buildMockEnvironment() => MockCounter();
-
-  @override
-  TcaReducer<CounterActions, CounterState> reduceTest(CounterActions action,
-      CounterState currentState,
-      CounterEnvironment environment,) {
-    return mockBaseBloc.reduce(action, currentState, environment);
+    onFlow<AddToCartTapped>(transformer: droppable());
+    onFlow<ComputeSummaryTapped>(transformer: restartable());
+    onFlow<SearchCompleted>();
+    onFlow<SummaryComputed>();
   }
+
+  @override
+  FlowTransition<CatalogState, CatalogAction, CatalogUiEffect> reduce(
+    CatalogState state,
+    CatalogAction action,
+  ) =>
+      switch (action) {
+        QueryChanged(:final query) => state
+            .copyWith(query: query, connection: ConnectionState.waiting)
+            .withEffect(
+              Effect.task(
+                (token) => searchCatalog(query, cancelToken: token),
+                onSuccess: SearchCompleted.new,
+                onFailure: (e, _) => SearchFailed(e.toString()),
+              ),
+            ),
+        ComputeSummaryTapped() => state
+            .copyWith(connection: ConnectionState.active)
+            .runInIsolate(
+              computeSummary,
+              state.itemNames,
+              onSuccess: SummaryComputed.new,
+              onFailure: (e, _) => SearchFailed(e.toString()),
+            ),
+        SearchCompleted(:final items) => state
+            .copyWith(items: items, connection: ConnectionState.done)
+            .pure(),
+        SummaryComputed(:final summary) => state
+            .copyWith(summary: summary, connection: ConnectionState.done)
+            .pure(),
+        _ => state.pure(),
+      };
 }
-
-void main() {
-  group('CounterBloc', () {
-    final CounterBlocTestSuite testSuite = CounterBlocTestSuite();
-    testSuite.initTestSuite();
-
-    group('testSequence', () {
-      testSuite.testSequence(
-        'INCREMENT-> Decrement-> Reset The condition must change correctly.',
-        initialState: const CounterState(count: 1),
-        steps: [
-          testSuite.step(
-            'Increment action increases by 6.',
-            stepAction: ReducerStepAction.pure(action: const CounterActions.increment()),
-            state: const CounterState(count: 6),
-            effect: isA<TcaEffect>(),
-          ),
-          testSuite.step(
-            'Count is reduced to 5 with Decrement action.',
-            stepAction: ReducerStepAction.pure(action: const CounterActions.decrement()),
-            state: const CounterState(count: 5),
-            effect: isA<TcaEffect>(),
-          ),
-          testSuite.step(
-            'Reset action returns to the initial state Count: 0.',
-            stepAction: ReducerStepAction.pure(action: const CounterActions.reset()),
-            state: CounterState.initial(),
-            effect: isA<TcaEffect>(),
-          ),
-        ],
-        wait: const Duration(milliseconds: 100),
-      );
-    });
-
-    group('testEffect', () {
-      testSuite.testEffect(
-        'IncrementAsync successes will be updated and isLanding becomes false.',
-        setUp: () {
-          when(
-                () =>
-                testSuite.mockEnvironment.performAsyncIncrement(
-                  currentCount: any(named: 'currentCount'),
-                ),
-          ).thenAnswer((_) => testSuite.whenSuccessTask(5));
-        },
-        stepAction: ReducerStepAction.success(
-          action: const CounterActions.incrementAsync(),
-          expected: const CounterActions.success(5),
-        ),
-        wait: const Duration(milliseconds: 10),
-      );
-
-      testSuite.testEffect(
-        'IncrementAsync failures are set when the failure is set and isLoading becomes false.',
-        setUp: () {
-          final exception = Exception("Cannot increment beyond 5!");
-          when(
-                () =>
-                testSuite.mockEnvironment.performAsyncIncrement(
-                  currentCount: any(named: 'currentCount'),
-                ),
-          ).thenAnswer((_) => testSuite.whenFailureTask(exception));
-        },
-        stepAction: ReducerStepAction.failure(
-          action: const CounterActions.incrementAsync(),
-          expected: const CounterActions.failed("Exception: Cannot increment beyond 5!"),
-        ),
-        wait: const Duration(milliseconds: 10),
-      );
-    });
-
-    group('testReducer', () {
-      testSuite.testReducer(
-        'Increment Action: Count must increase by 1.',
-        action: const CounterActions.increment(),
-        initialState: const CounterState(count: 0),
-        expectedState: const CounterState(count: 1),
-        expectedEffect: isA<TcaEffect>(),
-      );
-
-      testSuite.testReducer(
-        'Decrement Action: Count must be reduced by 1.',
-        action: const CounterActions.decrement(),
-        initialState: const CounterState(count: 0),
-        expectedState: const CounterState(count: -1),
-        expectedEffect: isA<TcaEffect>(),
-      );
-
-      testSuite.testReducer(
-        'Reset Action: The condition must be initialized.',
-        action: const CounterActions.reset(),
-        initialState: const CounterState(count: 10, isLoading: true, error: 'some error'),
-        expectedState: CounterState.initial(),
-        expectedEffect: isA<TcaEffect>(),
-      );
-    });
-  });
-}
-
 ```
 
------
+---
 
-## ⚙️ Migration Guide
+## Core Utilities & Extensions
 
-### **From `1.0.0` to `1.1.0`**
+### 1. Transition & Effect Ergonomics
+- **`FlowStateExtension`**: `state.pure()`, `state.withEffect(effect)`, `state.send(action)`, `state.present(uiEffect)`, `state.runInIsolate(callback, message, onSuccess: ..., onFailure: ...)`
+- **`FlowTransitionExtension`**: `.mapState(...)`, `.andEffect(...)`, `.andPresent(...)`
+- **`Effect`**: `.none()`, `.send(action)`, `.present(uiEffect)`, `.run(body)`, `.task(work, onSuccess:, onFailure:)`, `.stream(create, onData:)`, `.cancelScope(scopeKey)`, `.merge([...])`, `.mergedWith(other)`
+- **`CancelToken`**: Zero-cost `extension type` backed by `Completer<void>` (`isCancelled`, `whenCancelled`, `cancel()`).
 
-The `1.1.0` release introduces a cleaner API with the new `MviCubit` and `TcaBloc` classes.
+### 2. Zero-Codegen Reducer Composition (`ReducerExtension`)
+Compose pure `Reducer<A, S, P>` functions with closure combinators:
+- `.combinedWith(other)` — chains reducers and merges effects.
+- `.scoped(...)` — composes an always-present child reducer (child runs before parent for `DelegateAction` handling).
+- `.optional(...)` — composes a nullable child reducer (parent runs first; `non-null -> null` automatically emits `Effect.cancelScope(scopeKey)` to cancel all active child effects/streams).
+- `.keyed(...)` — composes a `Map<K, CS>` of child reducers (`getStates:`/`setStates:`) and cancels removed keys automatically.
 
-The old `BlocArchMvi` and
-`BlocArchTca` classes have been deprecated in this version to facilitate a smoother transition.
+### 3. Background Isolate Execution (`IsolateTask`)
+Offload CPU-bound work safely using top-level/static functions (runs via `Isolate.run` on IO/mobile/desktop and transparently falls back inline on Web):
+- `state.runInIsolate(topLevelFn, message, onSuccess: ..., onFailure: ...)`
+- `topLevelFn.inIsolate(message, onSuccess: ..., onFailure: ...)`
+- `IsolateTask(topLevelFn, message).toEffect(...)`
 
-They will be completely removed in version `2.0.0`.
+### 4. Lifecycle Enums, Transformers, Observer, & Context Helpers
+- **`Result`** (`success`, `failure`, `.when` / `.maybeWhen`) in pure Dart `bloc_arch_flow`, plus **`ConnectionStateExtension`** (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`) and **`AsyncSnapshotExtension`** (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`) in `flutter_bloc_arch_flow`.
+- **`EventTransformerExtension`**: `restartable<E>().debounced(duration)`, `concurrent<E>().throttled(duration)`, and `debounceRestartable<E>(duration)`.
+- **`FlowObserverMixin on BlocObserver`**: Adds `onPresentation(bloc, effect)` and `onEffectCompleted(bloc, result)` hooks.
+- **`BlocContextExtension`**: `context.sendAction<B, A>(action)`, `context.showBlocDialog<B, T>(...)`, `context.showBlocBottomSheet<B, T>(...)`.
 
-**Old API (`1.0.0`)**
+---
+
+## Testing
+
+Use standard `bloc_test`, `fake_async`, and `expectLater(bloc.presentation, ...)`—no custom test suite wrapper required:
 
 ```dart
-// Old MVI example
-class CounterMviBloc extends BlocArchMvi<CounterIntent, CounterState, CounterEffect> {
-  // ...
-}
-
-// Old TCA example
-class CounterTcaBloc extends BlocArchTca<CounterAction, CounterState, CounterEnvironment> {
-  // ...
-}
+test('emits buffered presentation effect', () async {
+  final cubit = CounterCubit();
+  for (var i = 0; i < 5; i++) {
+    cubit.increment();
+  }
+  // Buffered before subscription — still received in FIFO order!
+  await expectLater(cubit.presentation, emits(isA<ShowMilestoneSnackBar>()));
+  await cubit.close();
+});
 ```
 
-**New API (`1.1.0`)**
+---
 
-```dart
-// New MVI example (MviCubit)
-class CounterMviCubit extends MviCubit<CounterIntent, CounterState, CounterEffect> {
-  // ...
-}
+## Migration Guide: v1.1.0 → v2.0.0
 
-// New TCA example (TcaBloc)
-class CounterTcaBloc extends TcaBloc<CounterAction, CounterState, CounterEnvironment> {
-  // ...
-}
-```
+v2.0.0 is a clean, breaking redesign removing `fpdart`, runtime test dependencies, `Action.none` boilerplate, and the v1.1.0 1-hop reducer limitation.
 
-Simply replace the old abstract classes with the new `MviCubit` and `TcaBloc` classes. The core methods like
-`mviEmitEffect` and `tcaReducer` remain, but they are now accessed through the mixins.
+| v1.1.0 | v2.0.0 |
+| :--- | :--- |
+| `MviCubit<Intent, State, Effect>` | `Cubit<State> with PresentationMixin<Effect>` (Track A) |
+| `emitEffect(effect)` / `effects` | `emitPresentation(effect)` / `presentation` + `PresentationListener` |
+| `TcaBloc<Action, State, Env>` | `FlowBloc<Action, State, UiEffect>` or `ExplicitFlowBloc<Action, State, UiEffect>` (inject dependencies via constructor) |
+| `TcaReducer.pure(newState: s, action: Action.none)` | `s.pure()` (no dummy `none` action needed!) |
+| `TcaEffect` (`fpdart` `TaskEither`) | `Effect.task` / `Effect.run` / `Effect.stream` |
+| `parallelEffectBuilder` | `Effect.merge([...])` / `.mergedWith(...)` |
+| `TcaBlocTestSuite` / `MviCubitTestSuite` | Standard `bloc_test` + `fake_async` + `expectLater(bloc.presentation, ...)` |
+
+See [`example/`](example/) for a complete runnable 2-tab Flutter app covering both Track A and Track B.

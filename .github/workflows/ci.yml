@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, develop, 'v2-*', 'refactor/**']
+  pull_request:
+    branches: [master, main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (Flutter ${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ['3.27.4', 'stable']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
+          channel: stable
+          cache: true
+
+      - name: Install workspace dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        if: matrix.flutter == 'stable'
+        run: |
+          dart format --output=none --set-exit-if-changed \
+            packages/bloc_arch_flow/lib \
+            packages/bloc_arch_flow/test \
+            packages/bloc_arch_flow/example \
+            packages/flutter_bloc_arch_flow/lib \
+            packages/flutter_bloc_arch_flow/test \
+            packages/flutter_bloc_arch_flow/example \
+            example/lib \
+            example/test
+
+      - name: Verify pure-Dart and Dart 3 invariants
+        if: matrix.flutter == 'stable'
+        run: |
+          if grep -rn "package:flutter\|package:nested" packages/bloc_arch_flow/; then
+            echo "Error: Pure Dart package bloc_arch_flow must not reference Flutter or nested."
+            exit 1
+          fi
+          if grep -rn "\blate\b\|\bNever\b" packages/ example/lib/ example/test/; then
+            echo "Error: Forbidden 'late' or 'Never' usage detected."
+            exit 1
+          fi
+
+      - name: Run static analysis
+        run: |
+          (cd packages/bloc_arch_flow && dart analyze --fatal-infos --fatal-warnings)
+          (cd packages/flutter_bloc_arch_flow && dart analyze --fatal-infos --fatal-warnings)
+          (cd example && dart analyze --fatal-infos --fatal-warnings)
+
+      - name: Verify lower-bound dependency compatibility (downgrade)
+        if: matrix.flutter == 'stable'
+        run: |
+          flutter pub downgrade
+          (cd packages/bloc_arch_flow && dart analyze --fatal-infos --fatal-warnings)
+          (cd packages/flutter_bloc_arch_flow && dart analyze --fatal-infos --fatal-warnings)
+          (cd example && dart analyze --fatal-infos --fatal-warnings)
+          flutter pub upgrade
+
+      - name: Run bloc_arch_flow tests (pure Dart)
+        working-directory: packages/bloc_arch_flow
+        run: dart test
+
+      - name: Run flutter_bloc_arch_flow tests
+        working-directory: packages/flutter_bloc_arch_flow
+        run: flutter test
+
+      - name: Run example widget tests
+        working-directory: example
+        run: flutter test
+
+      - name: Collect LCOV coverage
+        if: matrix.flutter == 'stable'
+        run: |
+          ./scripts/coverage.sh
+          {
+            echo "## Test Coverage (LCOV)"
+            cat coverage/summary.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload LCOV coverage artifact
+        if: matrix.flutter == 'stable'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov-coverage
+          path: coverage/lcov.info
+
+      - name: Validate pub publish dry-run (bloc_arch_flow)
+        if: matrix.flutter == 'stable'
+        working-directory: packages/bloc_arch_flow
+        run: dart pub publish --dry-run
+
+      - name: Validate pub publish dry-run (flutter_bloc_arch_flow)
+        if: matrix.flutter == 'stable'
+        working-directory: packages/flutter_bloc_arch_flow
+        run: flutter pub publish --dry-run

@@ -1,33 +1,27 @@
 name: example
-description: "A new Flutter project."
-
+description: "Example app demonstrating bloc_arch_flow and flutter_bloc_arch_flow v2.0 Track A and Track B."
 publish_to: 'none'
-
-version: 1.0.0+1
+version: 2.0.0+1
+resolution: workspace
 
 environment:
-  sdk: ^3.8.1
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
 
 dependencies:
   flutter:
     sdk: flutter
-
   cupertino_icons: ^1.0.8
   bloc: ^9.0.0
+  bloc_concurrency: ^0.3.2
   flutter_bloc: ^9.1.1
-  fpdart: ^1.1.1
-  freezed_annotation: ^3.1.0
-  bloc_arch_flow:
-    path: ../
+  flutter_bloc_arch_flow: ^2.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  build_runner: ^2.6.0
-  freezed: ^3.2.0
   bloc_test: ^10.0.0
-  mocktail: ^1.0.4
 
 flutter:
   uses-material-design: true

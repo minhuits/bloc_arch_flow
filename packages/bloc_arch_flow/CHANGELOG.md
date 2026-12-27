@@ -1,0 +1,37 @@
+# Changelog
+
+## 2.0.0
+
+### Breaking Changes
+
+* **Complete pure-Dart v2.0 redesign around `package:bloc`:** Removed legacy `MviCubit`, `TcaBloc`, `TcaEffect`, `TcaReducer`, `LogicState`, `BlocArchMvi`, `BlocArchTca`, and custom `test_suite` classes.
+* **Zero Flutter SDK dependencies:** Moved Flutter UI bindings into the companion `flutter_bloc_arch_flow` package so `bloc_arch_flow` is 100% pure Dart.
+* **Dependency hygiene:** Removed `fpdart`, `flutter_test`, `bloc_test`, and `mocktail` from runtime `dependencies`.
+
+### Feat
+
+* Added Track A `PresentationChannel`, `PresentationSource`, and `PresentationMixin`.
+* Added Track B `FlowMixin`, `FlowBloc`, `ExplicitFlowBloc`, `StateFlowBloc`, `ExplicitStateFlowBloc`, and `StateFlowMixin`.
+* Added value-based `Effect` (`none`, `send`, `present`, `run`, `task`, `stream`, `cancelScope`, `merge`, `mergedWith`), `CancelToken`, `ReducerExtension` (`.combinedWith`, `.scoped`, `.optional`, `.keyed`), `IsolateTask`, `EventTransformerExtension`, `Result`, and `FlowObserverMixin`.
+* Integrated `error_guard` boundary so Dart `Error` and `UncheckedError` instances are never swallowed.
+
+## 1.1.0
+
+* Introduced `BlocTestSuite`, `MviCubitTestSuite`, `TcaBlocTestSuite`, and `TestSuiteUtilityMixin`.
+* Deprecated legacy APIs ahead of the v2.0.0 redesign.
+
+## 1.0.3
+
+* Refactored Dart formatting and fixed documentation.
+
+## 1.0.2
+
+* Updated Dart code formatting.
+
+## 1.0.1
+
+* Updated documentation links.
+
+## 1.0.0
+
+* Initial release with MVI and TCA BLoC implementations.
