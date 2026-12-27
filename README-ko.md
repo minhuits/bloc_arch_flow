@@ -151,12 +151,22 @@ await context.showBlocDialog<CounterCubit, void>(
 
 Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`를 반환하는 순수 동기 리듀서 기반 Bloc입니다.
 
-> **3줄로 이해하는 순수 리듀서:**
-> 1. **개념:** 상태 변경과 비동기 실행을 섞지 않고, 다음 상태와 선언적 `Effect` 값을 Dart 3 Record `(nextState, effect)`로 함께 반환합니다.
-> 2. **`reduce(state, action)`의 역할:** 순수 동기 상태 전이만 담당하며, 반환된 `Effect`의 비동기 실행·스트림·취소는 `FlowBloc` / `ExplicitFlowBloc`이 처리합니다.
-> 3. **간단 사용법:** `state.pure()`, `state.withEffect(Effect.task(...))`, `state.present(uiEffect)`를 반환하고, `registerFlows()`에 액션별 동시성 정책을 등록하세요.
->
-> 자세한 이론은 [The Elm Architecture](https://guide.elm-lang.org/architecture/), [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture), [Bloc 공식 문서](https://bloclibrary.dev/)를 참고하세요. *(AI 코딩 에이전트를 사용 중이라면 [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) 스킬로 Track B 코드를 바로 생성하고, 원리 학습이 필요할 때만 에이전트에게 학습 가이드를 요청하세요.)*
+**3줄 핵심 개념:**
+1. **`reduce(state, action) -> (nextState, effect)`**는 다음 상태를 **동기적으로 계산**하고, 비동기 작업은 직접 `await`하지 않고 값(`Effect`)으로 반환합니다.
+2. **`FlowMixin`**이 `nextState`를 먼저 발행한 뒤, 반환된 `Effect`를 `bloc_concurrency`·`CancelToken`·`bloc.close()`에 맞춰 자동 취소하며 실행합니다.
+3. **조합 함수**로 코드젠 없이 자식 리듀서를 연결합니다 — **`.scoped`**(항상 존재하는 자식), **`.optional`**(nullable 자식, `null` 전이 시 자동 취소), **`.keyed`**(`Map<K, CS>` 동적 목록, 키 삭제 시 자동 취소).
+
+```dart
+// 간단한 사용 예: 순수 reduce + 옵셔널 자식 조합
+FlowTransition<S, A, P> coreReduce(S s, A a) => switch (a) {
+  LoadTapped() => s.copyWith(loading: true).withEffect(Effect.task(...)),
+  _ => s.pure(),
+};
+final composed = coreReduce.optional(child: detailReduce, scopeKey: 'detail', ...);
+```
+
+> **공식 개념 문서:** [The Elm Architecture](https://guide.elm-lang.org/architecture/) · [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture) · [Bloc 공식 문서](https://bloclibrary.dev/)
+> **권장 사용법:** 일상 개발에서는 동봉된 [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md)로 AI 에이전트에게 Track B 리듀서·조합 배선을 맡기는 것을 권장하며, 패러다임을 학습하고 싶을 때만 에이전트에게 학습 가이드를 요청하세요.
 
 #### `FlowBloc` vs `ExplicitFlowBloc` (미등록 액션 동작 차이)
 

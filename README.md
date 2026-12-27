@@ -151,12 +151,22 @@ await context.showBlocDialog<CounterCubit, void>(
 
 Pure synchronous reducers returning a Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`.
 
-> **Pure Reducer in 3 Lines:**
-> 1. **Concept:** Instead of mutating state and running async calls together, return the next state and a declarative `Effect` value as a Dart 3 Record `(nextState, effect)`.
-> 2. **Role of `reduce(state, action)`:** Pure, synchronous state transitions only—async execution, streams, and cancellation are handled by `FlowBloc` / `ExplicitFlowBloc` from the returned `Effect`.
-> 3. **Quick Usage:** Return `state.pure()`, `state.withEffect(Effect.task(...))`, or `state.present(uiEffect)`, and register per-action concurrency in `registerFlows()`.
->
-> For deeper theory, see [The Elm Architecture](https://guide.elm-lang.org/architecture/), [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture), and [Bloc Core Concepts](https://bloclibrary.dev/). *(Using an AI coding agent? Load [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) to scaffold Track B directly—or ask the agent for a step-by-step learning guide whenever you want to dive deeper.)*
+**3-Line Mental Model:**
+1. **`reduce(state, action) -> (nextState, effect)`** computes `nextState` synchronously and describes async work as a declarative `Effect` value (never `await` inside `reduce`).
+2. **`FlowMixin`** emits `nextState` first, then executes the `Effect` with automatic cancellation via `bloc_concurrency`, `CancelToken`, and `bloc.close()`.
+3. **Composition combinators** wire child reducers without codegen: **`.scoped`** (always-present child), **`.optional`** (nullable child; auto-cancels on `non-null -> null`), and **`.keyed`** (`Map<K, CS>` collection; auto-cancels on key removal).
+
+```dart
+// Minimal usage: pure reduce + optional child composition
+FlowTransition<S, A, P> coreReduce(S s, A a) => switch (a) {
+  LoadTapped() => s.copyWith(loading: true).withEffect(Effect.task(...)),
+  _ => s.pure(),
+};
+final composed = coreReduce.optional(child: detailReduce, scopeKey: 'detail', ...);
+```
+
+> **Further Reading:** [The Elm Architecture](https://guide.elm-lang.org/architecture/) · [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture) · [Bloc Core Concepts](https://bloclibrary.dev/)
+> **Tip:** For day-to-day work, let your AI coding agent scaffold Track B reducers and `.scoped`/`.optional`/`.keyed` wiring with [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) — and ask the agent for a guided walkthrough whenever you want to learn the paradigm in depth.
 
 #### `FlowBloc` vs `ExplicitFlowBloc` (Unhandled Action Behavior)
 
