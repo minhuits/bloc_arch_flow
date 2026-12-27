@@ -52,15 +52,12 @@ extension ConnectionStateExtension on ConnectionState {
     T? data,
     Object? error,
     StackTrace stackTrace = StackTrace.empty,
-  }) {
-    if (error != null) {
-      return AsyncSnapshot<T>.withError(this, error, stackTrace);
-    }
-    if (data != null) {
-      return AsyncSnapshot<T>.withData(this, data);
-    }
-    return AsyncSnapshot<T>.nothing().inState(this);
-  }
+  }) =>
+      switch ((error, data)) {
+        (final err?, _) => AsyncSnapshot<T>.withError(this, err, stackTrace),
+        (null, final value?) => AsyncSnapshot<T>.withData(this, value),
+        (null, null) => AsyncSnapshot<T>.nothing().inState(this),
+      };
 }
 
 /// Convenience helpers for Flutter's built-in [AsyncSnapshot].
@@ -74,12 +71,13 @@ extension AsyncSnapshotExtension<T> on AsyncSnapshot<T> {
     required R Function(Object error, StackTrace? stackTrace) error,
     required R Function() loading,
     R Function()? none,
-  }) {
-    if (hasError) return error(this.error!, stackTrace);
-    if (hasData) return data(this.data as T);
-    if (connectionState == ConnectionState.none && none != null) return none();
-    return loading();
-  }
+  }) =>
+      switch (this) {
+        AsyncSnapshot(error: final err?, :final stackTrace) => error(err, stackTrace),
+        AsyncSnapshot(data: final value?) => data(value),
+        AsyncSnapshot(connectionState: ConnectionState.none) when none != null => none(),
+        _ => loading(),
+      };
 
   /// Matches this snapshot with optional handlers and an [orElse] fallback.
   R maybeWhen<R>({
@@ -88,30 +86,24 @@ extension AsyncSnapshotExtension<T> on AsyncSnapshot<T> {
     R Function()? loading,
     R Function()? none,
     required R Function() orElse,
-  }) {
-    if (hasError && error != null) return error(this.error!, stackTrace);
-    if (hasData && data != null) return data(this.data as T);
-    if (connectionState == ConnectionState.none && none != null) return none();
-    if (!hasError && !hasData && connectionState != ConnectionState.none && loading != null) {
-      return loading();
-    }
-    return orElse();
-  }
+  }) =>
+      switch (this) {
+        AsyncSnapshot(error: final err?, :final stackTrace) =>
+          error != null ? error(err, stackTrace) : orElse(),
+        AsyncSnapshot(data: final value?) => data != null ? data(value) : orElse(),
+        AsyncSnapshot(connectionState: ConnectionState.none) => none != null ? none() : orElse(),
+        _ => loading != null ? loading() : orElse(),
+      };
 
   /// Maps [data] to [R] while preserving [connectionState], [error], and [stackTrace].
-  AsyncSnapshot<R> mapData<R>(R Function(T data) transform) {
-    if (hasError) {
-      return AsyncSnapshot<R>.withError(
-        connectionState,
-        error!,
-        stackTrace ?? StackTrace.empty,
-      );
-    }
-    if (hasData) {
-      return AsyncSnapshot<R>.withData(connectionState, transform(data as T));
-    }
-    return AsyncSnapshot<R>.nothing().inState(connectionState);
-  }
+  AsyncSnapshot<R> mapData<R>(R Function(T data) transform) => switch (this) {
+        AsyncSnapshot(error: final err?, :final connectionState, :final stackTrace) =>
+          AsyncSnapshot<R>.withError(connectionState, err, stackTrace ?? StackTrace.empty),
+        AsyncSnapshot(data: final value?, :final connectionState) =>
+          AsyncSnapshot<R>.withData(connectionState, transform(value)),
+        AsyncSnapshot(:final connectionState) =>
+          AsyncSnapshot<R>.nothing().inState(connectionState),
+      };
 }
 
 /// Widget subscribing to a [PresentationSource] inside standard [MultiBlocListener].

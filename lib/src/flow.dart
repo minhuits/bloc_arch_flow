@@ -117,18 +117,20 @@ extension ReducerExtension<A, S, P> on Reducer<A, S, P> {
         final prevChild = getState(state);
         final (afterParent, parentEffect) = this(state, action);
         final nextChild = getState(afterParent);
-        if (prevChild != null && nextChild == null) {
-          return (afterParent, Effect.merge([parentEffect, Effect.cancelScope(scopeKey)]));
+        switch ((prevChild, nextChild, extractAction(action))) {
+          case (_?, null, _):
+            return (afterParent, Effect.merge([parentEffect, Effect.cancelScope(scopeKey)]));
+          case (_, final currentChild?, final childAction?):
+            final (updatedChild, rawEffect) = child(currentChild, childAction);
+            final mapped = rawEffect.map(
+              action: embedAction,
+              presentation: embedPresentation,
+              scopeKey: scopeKey,
+            );
+            return (setState(afterParent, updatedChild), Effect.merge([parentEffect, mapped]));
+          default:
+            return (afterParent, parentEffect);
         }
-        final childAction = extractAction(action);
-        if (nextChild == null || childAction == null) return (afterParent, parentEffect);
-        final (updatedChild, rawEffect) = child(nextChild, childAction);
-        final mapped = rawEffect.map(
-          action: embedAction,
-          presentation: embedPresentation,
-          scopeKey: scopeKey,
-        );
-        return (setState(afterParent, updatedChild), Effect.merge([parentEffect, mapped]));
       };
 
   /// Composes a keyed collection of child reducers, cancelling removed keys automatically.
@@ -149,25 +151,21 @@ extension ReducerExtension<A, S, P> on Reducer<A, S, P> {
           for (final removed in prevKeys.difference(nextStates.keys.toSet()))
             Effect<A, P>.cancelScope((scopeKey, removed)),
         ];
-        final extracted = extractAction(action);
-        if (extracted == null) {
-          return (afterParent, Effect.merge([parentEffect, ...cancels]));
+        if (extractAction(action) case (final key, final childAction)) {
+          if (nextStates[key] case final currentChild?) {
+            final (updated, rawEffect) = child(currentChild, childAction);
+            final mapped = rawEffect.map(
+              action: (mappedAction) => embedAction(key, mappedAction),
+              presentation: embedPresentation,
+              scopeKey: (scopeKey, key),
+            );
+            return (
+              setStates(afterParent, {...nextStates, key: updated}),
+              Effect.merge([parentEffect, ...cancels, mapped]),
+            );
+          }
         }
-        final (key, childAction) = extracted;
-        final currentChild = nextStates[key];
-        if (currentChild == null) {
-          return (afterParent, Effect.merge([parentEffect, ...cancels]));
-        }
-        final (updated, rawEffect) = child(currentChild, childAction);
-        final mapped = rawEffect.map(
-          action: (mappedAction) => embedAction(key, mappedAction),
-          presentation: embedPresentation,
-          scopeKey: (scopeKey, key),
-        );
-        return (
-          setStates(afterParent, {...nextStates, key: updated}),
-          Effect.merge([parentEffect, ...cancels, mapped]),
-        );
+        return (afterParent, Effect.merge([parentEffect, ...cancels]));
       };
 }
 
@@ -264,10 +262,13 @@ mixin FlowMixin<A, S, P> on Bloc<A, S> implements PresentationSource<P> {
               await _dispatchEffect(child, emit);
           }
         }
-        if (runs.length == 1) {
-          await _executeRun(runs.first, emit);
-        } else if (runs.length > 1) {
-          await Future.wait([for (final run in runs) _executeRun(run, emit)]);
+        switch (runs) {
+          case []:
+            break;
+          case [final single]:
+            await _executeRun(single, emit);
+          default:
+            await Future.wait([for (final run in runs) _executeRun(run, emit)]);
         }
     }
   }

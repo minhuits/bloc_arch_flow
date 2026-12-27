@@ -134,9 +134,11 @@ sealed class Effect<A, P> {
           flattened.add(effect);
       }
     }
-    if (flattened.isEmpty) return const Effect.none();
-    if (flattened.length == 1) return flattened.first;
-    return MergeEffect<A, P>(List.unmodifiable(flattened));
+    return switch (flattened) {
+      [] => const Effect.none(),
+      [final single] => single,
+      _ => MergeEffect<A, P>(List.unmodifiable(flattened)),
+    };
   }
 
   /// Lifts this effect into parent types [PA] and [PP], optionally tagging it with [scopeKey].
