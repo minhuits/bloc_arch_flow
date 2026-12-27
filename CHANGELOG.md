@@ -18,7 +18,7 @@
 * **Zero-Codegen Reducer Composition (`ReducerExtension`):** Added `.combinedWith`, `.scoped`, `.optional` (auto `cancelScope` on dismiss), and `.keyed` (auto `cancelScope` on removal).
 * **Background Isolate Tasks:** Added `IsolateTask<M, R>`, `callback.inIsolate`, and `state.runInIsolate` with transparent Web fallback.
 * **Ergonomics & Flutter Helpers:** Added `FlowStateExtension`, `FlowTransitionExtension`, `EventTransformerExtension` (`.debounced`, `.throttled`), `debounceRestartable`, `Result`, `ConnectionStateExtension` (`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`), `AsyncSnapshotExtension` (`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`), `FlowObserverMixin`, and `BlocContextExtension` (`sendAction`, `showBlocDialog`, `showBlocBottomSheet`).
-* **Rebuilt Example App & Docs:** Replaced `example/` with a 2-tab Track A + Track B demo app (zero `fpdart`/`freezed`) and passing widget tests, plus full v2.0 documentation and migration guide.
+* **Rebuilt Example App, Docs & Agent Skill:** Replaced `example/` with a 2-tab Track A + Track B demo app (zero `fpdart`/`freezed`) and passing widget tests, added `AGENTS.md` workspace rules and the bundled `skills/bloc-arch-flow/` agent skill, plus full v2.0 documentation and migration guide.
 
 ---
 

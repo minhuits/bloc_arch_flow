@@ -244,4 +244,4 @@ v2.0.0 is a clean, breaking redesign removing `fpdart`, runtime test dependencie
 | `parallelEffectBuilder` | `Effect.merge([...])` / `.mergedWith(...)` |
 | `TcaBlocTestSuite` / `MviCubitTestSuite` | Standard `bloc_test` + `fake_async` + `expectLater(bloc.presentation, ...)` |
 
-See [`example/`](example/) for a complete runnable 2-tab Flutter app covering both Track A and Track B.
+See [`example/`](example/) for a complete runnable 2-tab Flutter app covering both Track A and Track B, and [`skills/bloc-arch-flow/`](skills/bloc-arch-flow/SKILL.md) for the bundled AI agent skill (Track A/B, zero-codegen reducer composition, Flutter UI, and testing recipes).

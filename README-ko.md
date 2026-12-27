@@ -243,4 +243,4 @@ v2.0.0은 `fpdart` 강결합, 런타임 테스트 의존성 오염, `Action.none
 | `parallelEffectBuilder` | `Effect.merge([...])` / `.mergedWith(...)` |
 | `TcaBlocTestSuite` / `MviCubitTestSuite` | 표준 `bloc_test` + `fake_async` + `expectLater(bloc.presentation, ...)` |
 
-Track A와 Track B가 모두 구현된 실행 가능한 데모 앱은 [`example/`](example/)에서 확인할 수 있습니다.
+Track A와 Track B가 모두 구현된 실행 가능한 데모 앱은 [`example/`](example/)에서, AI 코딩 에이전트용 내장 스킬(Track A/B, 무코드젠 리듀서 조합, Flutter UI, 테스트 레시피)은 [`skills/bloc-arch-flow/`](skills/bloc-arch-flow/SKILL.md)에서 확인할 수 있습니다.

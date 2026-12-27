@@ -18,7 +18,7 @@
 * **무코드젠 리듀서 조합 (`ReducerExtension`):** `.combinedWith`, `.scoped`, `.optional`(닫힘 시 자동 `cancelScope`), `.keyed`(키 제거 시 자동 `cancelScope`)를 추가했습니다.
 * **백그라운드 Isolate 연산:** 웹 폴백을 지원하는 `IsolateTask<M, R>`, `callback.inIsolate`, `state.runInIsolate`를 추가했습니다.
 * **사용성 확장 & Flutter 헬퍼:** `FlowStateExtension`, `FlowTransitionExtension`, `EventTransformerExtension`(`.debounced`, `.throttled`), `debounceRestartable`, `Result`, `ConnectionStateExtension`(`.isBusy`, `.when`, `.maybeWhen`, `.toSnapshot`), `AsyncSnapshotExtension`(`.isRefreshing`, `.when`, `.maybeWhen`, `.mapData`), `FlowObserverMixin`, `BlocContextExtension`(`sendAction`, `showBlocDialog`, `showBlocBottomSheet`)를 추가했습니다.
-* **예제 앱 및 문서 전면 개편:** `fpdart`/`freezed` 없는 2-탭(Track A / Track B) 데모 앱과 통과하는 위젯 테스트로 `example/`을 재작성하고 v2.0 문서 및 마이그레이션 가이드를 반영했습니다.
+* **예제 앱·문서·에이전트 스킬 완비:** `fpdart`/`freezed` 없는 2-탭(Track A / Track B) 데모 앱과 통과하는 위젯 테스트로 `example/`을 재작성하고, `AGENTS.md` 규칙 및 내장 `skills/bloc-arch-flow/` 에이전트 스킬과 v2.0 문서·마이그레이션 가이드를 반영했습니다.
 
 ---
 
