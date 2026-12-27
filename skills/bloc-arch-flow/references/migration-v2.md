@@ -30,4 +30,3 @@ dependencies:
 | `TcaEffect` (`fpdart` `TaskEither`) | `Effect.task` / `Effect.run` / `Effect.stream` |
 | `parallelEffectBuilder` | `Effect.merge([...])` / `effectA.mergedWith(effectB)` |
 | `TcaBlocTestSuite` / `MviCubitTestSuite` | Standard `bloc_test` + `fake_async` + `expectLater(bloc.presentation, ...)` |
-| `package:bloc_arch_flow/flutter.dart` (pre-monorepo draft) | `package:flutter_bloc_arch_flow/flutter_bloc_arch_flow.dart` |

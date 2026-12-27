@@ -11,13 +11,14 @@
 - **Flutter async UI & overlay helpers**: `ConnectionStateExtension`, `AsyncSnapshotExtension` (`.when`, `.isRefreshing`, `.mapData`), `context.sendAction`, `context.showBlocDialog`, `context.showBlocBottomSheet`.
 
 ### Cannot / Does Not Do (Intentional Non-Goals)
-| Need | Not Included Here | Recommended Companion |
+| Need | Not Included Here | Recommended Companion / Docs |
 | :--- | :--- | :--- |
-| **DI / Service Locator** | No DI container | `RepositoryProvider`, `get_it`, constructor injection |
-| **Routing / Deep Linking** | No router | `go_router` or `Navigator` triggered inside `PresentationListener` |
-| **State Persistence / Local DB** | No storage engine | `hydrated_bloc` (`HydratedMixin`), `shared_preferences`, `drift` |
-| **Immutable Data / JSON Codegen** | No `build_runner` | Manual Dart 3 `class`, `freezed`, `dart_mappable`, or `json_serializable` |
-| **Global Reactive Provider Graph** | Not Riverpod | Standard `flutter_bloc` widget-tree scoping (`BlocProvider`) |
+| **DI / Service Locator** | No DI container | [`RepositoryProvider`](https://bloclibrary.dev/), [`get_it`](https://pub.dev/packages/get_it), constructor injection |
+| **Routing / Deep Linking** | No router | [`go_router`](https://pub.dev/packages/go_router) or Flutter `Navigator` inside `PresentationListener` |
+| **State Persistence / Local DB** | No storage engine | [`hydrated_bloc`](https://pub.dev/packages/hydrated_bloc) (`HydratedMixin`), [`shared_preferences`](https://pub.dev/packages/shared_preferences), [`drift`](https://pub.dev/packages/drift) |
+| **Immutable Data / JSON Codegen** | No `build_runner` | Manual Dart 3 `class`, [`freezed`](https://pub.dev/packages/freezed), [`dart_mappable`](https://pub.dev/packages/dart_mappable), or [`json_serializable`](https://pub.dev/packages/json_serializable) |
+| **Structured Error Modeling** | Delegated to `error_guard` | Use the **`error-guard`** skill ([error-guard skill](https://github.com/minhuits/error_guard/tree/master/skills/error-guard)) |
+| **Global Reactive Provider Graph** | Not Riverpod | Standard [`flutter_bloc`](https://bloclibrary.dev/) widget-tree scoping (`BlocProvider`) |
 | **True Web Worker Multithreading** | No Web Worker pool | `runInIsolate` transparently runs inline on Web (`Future.sync`) |
 
 ---
@@ -39,7 +40,7 @@
 
 ### 4) Expecting `onFailure` / `onError` to swallow Dart `Error` / `UncheckedError`
 - **Avoid**: Throwing `StateError` or `error_guard` `UncheckedError` for expected business failures and expecting `Effect.task(onFailure: ...)` to catch it.
-- **Fix**: Use `Exception` / `error_guard` `CheckedException` (`throwCheckedIf`) for recoverable domain failures; reserve `Error` / `UncheckedError` (`throwUncheckedIf`) for programmer bugs (they always escalate to `Bloc.onError`).
+- **Fix**: Delegate `CheckedException` vs `UncheckedError` authoring to the **`error-guard`** skill; in `bloc_arch_flow`, `CheckedException` routes to `onFailure` while `Error`/`UncheckedError` always escalates to `Bloc.onError`.
 
 ### 5) Using `AsyncSnapshot<T?>` (nullable `T`) with `AsyncSnapshotExtension.when`
 - **Avoid**: Treating `AsyncSnapshot<int?>.withData(ConnectionState.done, null)` as `data` — Flutter defines `hasData` as `data != null`, so `null` data falls through to `loading()`.

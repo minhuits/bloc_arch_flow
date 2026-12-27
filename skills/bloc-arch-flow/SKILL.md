@@ -3,9 +3,10 @@ name: bloc-arch-flow
 description: >-
   Guides designing, implementing, composing, testing, and migrating features with
   `bloc_arch_flow` (pure Dart) and `flutter_bloc_arch_flow` (Flutter). Use when
-  adding Track A (`PresentationMixin`) or Track B (`FlowBloc` / `ExplicitFlowBloc`),
-  wiring `.scoped`/`.optional`/`.keyed` reducer composition, offloading work with
-  `runInIsolate`/`IsolateTask`, integrating `PresentationListener`,
+  adding Track A (`PresentationMixin`) or Track B (`FlowBloc`, `ExplicitFlowBloc`,
+  `StateFlowBloc`), writing `Effect.task`/`Effect.stream` with `error_guard`
+  boundaries, wiring `.scoped`/`.optional`/`.keyed` reducer composition, offloading
+  work with `runInIsolate`/`IsolateTask`, integrating `PresentationListener`,
   `ConnectionStateExtension`, or `AsyncSnapshotExtension`, or migrating from v1.1.0.
 ---
 
@@ -55,16 +56,23 @@ Use this skill to scaffold idiomatic Dart 3 state management on top of `bloc` an
 6. **Follow Dart 3 code hygiene.**
    - Avoid `late`, `Never`, `!` null-assertions, and `as` casts; prefer `switch` expressions with Object/Record/List/null-check (`?`) patterns.
 
-## 3. Detailed Recipes, Guardrails & Migration References
+## 3. Companion Skills & Official Docs (Delegate, Do Not Duplicate)
+
+- **`error_guard`**: Delegate `CheckedException`/`UncheckedError`/`ErrorMessage` patterns to the dedicated **`error-guard`** skill ([error-guard skill](https://github.com/minhuits/error_guard/tree/master/skills/error-guard)); only apply the `bloc_arch_flow` boundary rule here (`Exception` → `onFailure`, `Error` → `Bloc.onError`).
+- **General Dart/Flutter workflows**: When installed, delegate to official skills (`dart-use-pattern-matching`, `dart-add-unit-test`, `flutter-add-widget-test`, `flutter-setup-declarative-routing`, `dart-run-static-analysis`).
+- **Companion packages without dedicated skills**: Follow official docs — [`bloc` / `flutter_bloc` / `bloc_test`](https://bloclibrary.dev/), [`bloc_concurrency`](https://pub.dev/packages/bloc_concurrency), [`stream_transform`](https://pub.dev/packages/stream_transform), [`hydrated_bloc`](https://pub.dev/packages/hydrated_bloc), [`go_router`](https://pub.dev/packages/go_router), [`get_it`](https://pub.dev/packages/get_it), [`fake_async`](https://pub.dev/packages/fake_async).
+
+## 4. Detailed Recipes, Guardrails & Migration References
 
 - Read [anti-patterns.md](./references/anti-patterns.md) for what this package can/cannot do and common pitfalls (`reduce` purity, `registerFlows()` omissions, isolate closure capture, `error_guard` boundary, `AsyncSnapshot<T?>`, `Bloc.observer` test ordering).
 - Read [patterns.md](./references/patterns.md) when scaffolding Track A, Track B (`ExplicitFlowBloc`), `.scoped`/`.optional`/`.keyed` composition, `IsolateTask`, Flutter `AsyncSnapshot` UI, or deterministic tests (`bloc_test` + `fake_async`).
 - Read [integrations.md](./references/integrations.md) for verified `error_guard`, persistence (`HydratedMixin` pattern), `RepositoryProvider` DI, and `PresentationListener` navigation (`Navigator`/`go_router`) recipes.
 - Read [migration-v2.md](./references/migration-v2.md) when migrating code from `bloc_arch_flow` v1.1.0 (`MviCubit`, `TcaBloc`, `fpdart`, `TcaBlocTestSuite`).
 
-## 4. Verification Checklist
+## 5. Verification Checklist
 
 After implementing or refactoring a feature:
 1. Run `dart analyze --fatal-infos --fatal-warnings`.
-2. Run `dart test` (pure Dart packages) or `flutter test` (Flutter packages).
-3. Verify pure reducers directly by calling `bloc.reduce(state, action)` and inspecting the returned `(nextState, effect)` Record, plus `blocTest` / `fakeAsync` / `expectLater(bloc.presentation, emitsInOrder([...]))`.
+2. Confirm invariants: **0** `late`, **0** `Never`, and **0** `package:flutter` imports in pure-Dart domain packages.
+3. Run `dart test` (pure Dart packages) or `flutter test` (Flutter packages).
+4. Verify pure reducers directly by calling `bloc.reduce(state, action)` and inspecting the returned `(nextState, effect)` Record, plus `blocTest` / `fakeAsync` / `expectLater(bloc.presentation, emitsInOrder([...]))`.

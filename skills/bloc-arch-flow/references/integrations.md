@@ -4,31 +4,15 @@ All patterns below are verified by executable tests in:
 - `packages/bloc_arch_flow/test/integrations_test.dart`
 - `packages/flutter_bloc_arch_flow/test/integrations_test.dart`
 
-## 1. `error_guard` (`CheckedException` vs `UncheckedError`) + `ExplicitFlowBloc`
+## 1. `error_guard` Boundary + `ExplicitFlowBloc`
 
-Recoverable domain failures (`throwCheckedIf`) route to `onFailure` and update UI state, while programmer defects (`throwUncheckedIf`) escalate directly to `Bloc.onError`:
+> **Skill Delegation:** For `error_guard` API details (`throwCheckedIf`, `throwUncheckedIf`, `ErrorMessage`, `CustomCheckedException`), use the dedicated **`error-guard`** skill ([error-guard skill](https://github.com/minhuits/error_guard/tree/master/skills/error-guard)).
+
+`bloc_arch_flow` enforces a strict error boundary inside `Effect.run`, `Effect.task`, and `Effect.stream`:
+- Recoverable `Exception` / `CheckedException` → routed to `onFailure` / `onError`.
+- Programmer `Error` / `UncheckedError` → **never swallowed**, always escalated to `Bloc.onError`.
 
 ```dart
-import 'package:bloc_arch_flow/bloc_arch_flow.dart';
-import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:error_guard/error_guard.dart';
-
-Future<String> submitOrder(int amount) async {
-  // Programmer invariant -> UncheckedError -> escalates to Bloc.onError (never swallowed)
-  amount.throwUncheckedIf(
-    (value) => value < 0,
-    prefix: 'OrderRepository',
-    errorMessage: const ErrorMessage('Amount must be non-negative.'),
-  );
-  // Recoverable business failure -> CheckedException -> routed to Effect.task onFailure
-  amount.throwCheckedIf(
-    (value) => value == 0,
-    prefix: 'OrderRepository',
-    errorMessage: const ErrorMessage('Empty cart.'),
-  );
-  return 'ORD-$amount';
-}
-
 final class OrderBloc extends ExplicitFlowBloc<OrderAction, OrderState, String> {
   OrderBloc(this._submit) : super(const OrderState());
   final Future<String> Function(int amount) _submit;
@@ -48,7 +32,7 @@ final class OrderBloc extends ExplicitFlowBloc<OrderAction, OrderState, String> 
       switch (action) {
         SubmitOrder(:final amount) => state.withEffect(
             Effect.task(
-              (_) => _submit(amount),
+              (_) => _submit(amount), // CheckedException -> onFailure; UncheckedError -> Bloc.onError
               onSuccess: OrderSucceeded.new,
               onFailure: (error, _) => OrderFailed(error.toString()),
             ),
@@ -60,7 +44,9 @@ final class OrderBloc extends ExplicitFlowBloc<OrderAction, OrderState, String> 
 }
 ```
 
-## 2. Persistence Mixin (`HydratedMixin` Pattern) + `FlowBloc`
+## 2. Persistence Mixin (`hydrated_bloc`) + `FlowBloc`
+
+> Official docs: [`hydrated_bloc`](https://pub.dev/packages/hydrated_bloc) | [`bloc`](https://bloclibrary.dev/)
 
 `FlowBloc` and `ExplicitFlowBloc` inherit directly from `Bloc<A, S>`, so persistence mixins (`HydratedMixin<S>` from `hydrated_bloc` or custom `on BlocBase<S>` storage mixins) compose with a single `with` clause:
 
@@ -89,6 +75,8 @@ final class ThemeBloc extends FlowBloc<ThemeAction, bool, String>
 ```
 
 ## 3. `RepositoryProvider` DI + `AsyncSnapshotExtension` + Navigation (`Navigator` / `go_router`)
+
+> Official docs: [`flutter_bloc`](https://bloclibrary.dev/) | [`go_router`](https://pub.dev/packages/go_router) | [`get_it`](https://pub.dev/packages/get_it)
 
 Inject dependencies via standard `RepositoryProvider` (or `get_it`), store async screen data in Flutter's built-in `AsyncSnapshot<T>`, and handle one-off navigation inside `PresentationListener`:
 
