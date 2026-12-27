@@ -2,6 +2,26 @@
 
 ---
 
+## 2.0.0
+
+### Breaking Changes
+
+* **Complete v2.0 architecture redesign around `bloc` and `flutter_bloc`:** Removed legacy `MviCubit`, `TcaBloc`, `TcaEffect`, `TcaReducer`, `LogicState`, `BlocArchMvi`, `BlocArchTca`, and the custom `test_suite` classes.
+* **Clean entry-point split:** Separated pure-Dart core (`package:bloc_arch_flow/bloc_arch_flow.dart`, zero Flutter imports) from Flutter bindings (`package:bloc_arch_flow/flutter.dart`).
+* **Dependency hygiene:** Removed `fpdart`, `flutter_test`, `bloc_test`, and `mocktail` from runtime `dependencies`.
+
+### Feat
+
+* **Track A — Buffered One-Off Presentation Channel:** Added `PresentationChannel<P>` (FIFO buffering, single-consumer assert, safe drain), `PresentationSource<P>`, `PresentationMixin<P> on Closable`, and `PresentationListener` (compatible with standard `MultiBlocListener`).
+* **Track B — Pure Reducers & Value Effects:** Added `FlowMixin<A, S, P>`, `FlowBloc<A, S, P>`, `ExplicitFlowBloc<A, S, P>` (explicit per-action `registerFlows()` with no implicit fallback), and `StateFlowBloc`/`ExplicitStateFlowBloc`/`StateFlowMixin` aliases (zero `Never` types).
+* **Value-Based `Effect<A, P>` & `CancelToken`:** Added `none`, `send`, `present`, `run`, `task`, `stream`, `cancelScope`, `merge`, `mergedWith`, and zero-cost `extension type CancelToken`.
+* **Zero-Codegen Reducer Composition (`ReducerExtension`):** Added `.combinedWith`, `.scoped`, `.optional` (auto `cancelScope` on dismiss), and `.keyed` (auto `cancelScope` on removal).
+* **Background Isolate Tasks:** Added `IsolateTask<M, R>`, `callback.inIsolate`, and `state.runInIsolate` with transparent Web fallback.
+* **Ergonomics & Flutter Helpers:** Added `FlowStateExtension`, `FlowTransitionExtension`, `EventTransformerExtension` (`.debounced`, `.throttled`), `debounceRestartable`, `Result`, `FlowConnectionState` (with Flutter `ConnectionState` bridges), `FlowObserverMixin`, and `BlocContextExtension` (`sendAction`, `showBlocDialog`, `showBlocBottomSheet`).
+* **Rebuilt Example App & Docs:** Replaced `example/` with a 2-tab Track A + Track B demo app (zero `fpdart`/`freezed`) and passing widget tests, plus full v2.0 documentation and migration guide.
+
+---
+
 ## 1.1.0
 
 ### Feat

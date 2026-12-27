@@ -1,0 +1,249 @@
+import 'package:bloc_arch_flow/flutter.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+sealed class _UiAction {
+  const _UiAction();
+}
+
+final class _Increment extends _UiAction {
+  const _Increment();
+}
+
+final class _TriggerToast extends _UiAction {
+  const _TriggerToast(this.message);
+  final String message;
+}
+
+final class _DemoBloc extends FlowBloc<_UiAction, int, String> {
+  _DemoBloc({super.initialAction}) : super(0);
+
+  @override
+  FlowTransition<int, _UiAction, String> reduce(int state, _UiAction action) => switch (action) {
+        _Increment() => (state + 1).pure(),
+        _TriggerToast(:final message) => state.present(message),
+      };
+}
+
+void main() {
+  group('ConnectionState 1:1 bridge', () {
+    test('round-trips every FlowConnectionState and Flutter ConnectionState', () {
+      for (final state in FlowConnectionState.values) {
+        final flutterState = state.toConnectionState();
+        expect(flutterState.toFlowConnectionState(), equals(state));
+      }
+      expect(FlowConnectionState.none.toConnectionState(), equals(ConnectionState.none));
+      expect(FlowConnectionState.waiting.toConnectionState(), equals(ConnectionState.waiting));
+      expect(FlowConnectionState.active.toConnectionState(), equals(ConnectionState.active));
+      expect(FlowConnectionState.done.toConnectionState(), equals(ConnectionState.done));
+    });
+
+    test('ConnectionStateFlowExtension.when and maybeWhen match all branches', () {
+      String label(ConnectionState state) => state.when(
+            none: () => 'none',
+            waiting: () => 'waiting',
+            active: () => 'active',
+            done: () => 'done',
+          );
+
+      expect(label(ConnectionState.none), equals('none'));
+      expect(label(ConnectionState.waiting), equals('waiting'));
+      expect(label(ConnectionState.active), equals('active'));
+      expect(label(ConnectionState.done), equals('done'));
+
+      expect(
+        ConnectionState.waiting.maybeWhen(waiting: () => 'busy', orElse: () => 'idle'),
+        equals('busy'),
+      );
+      expect(
+        ConnectionState.done.maybeWhen(waiting: () => 'busy', orElse: () => 'idle'),
+        equals('idle'),
+      );
+    });
+  });
+
+  group('PresentationListener & MultiBlocListener integration', () {
+    testWidgets('drains pre-mount buffered effects once inside MultiBlocListener', (tester) async {
+      final bloc = _DemoBloc(initialAction: const _TriggerToast('boot-toast'));
+      addTearDown(bloc.close);
+      // Allow initialAction to run and buffer before widget mounts.
+      await tester.pump();
+
+      final receivedEffects = <String>[];
+      final receivedStates = <int>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider.value(
+            value: bloc,
+            child: MultiBlocListener(
+              listeners: [
+                BlocListener<_DemoBloc, int>(
+                  listener: (_, state) => receivedStates.add(state),
+                ),
+                PresentationListener<_DemoBloc, String>(
+                  listener: (_, effect) => receivedEffects.add(effect),
+                ),
+              ],
+              child: const Scaffold(body: Text('Home')),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      expect(receivedEffects, equals(['boot-toast']));
+
+      bloc
+        ..add(const _Increment())
+        ..add(const _TriggerToast('second'));
+      await tester.pump();
+
+      expect(receivedStates, equals([1]));
+      expect(receivedEffects, equals(['boot-toast', 'second']));
+    });
+
+    testWidgets('respects listenWhen predicate', (tester) async {
+      final bloc = _DemoBloc();
+      addTearDown(bloc.close);
+      final received = <String>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PresentationListener<_DemoBloc, String>(
+            bloc: bloc,
+            listenWhen: (effect) => effect.startsWith('ok:'),
+            listener: (_, effect) => received.add(effect),
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      );
+
+      bloc
+        ..add(const _TriggerToast('skip:1'))
+        ..add(const _TriggerToast('ok:2'));
+      await tester.pump();
+
+      expect(received, equals(['ok:2']));
+    });
+
+    testWidgets('re-subscribes on didUpdateWidget when bloc changes and cleans up on dispose',
+        (tester) async {
+      final blocA = _DemoBloc();
+      final blocB = _DemoBloc();
+      addTearDown(blocA.close);
+      addTearDown(blocB.close);
+      final received = <String>[];
+
+      Widget buildApp(_DemoBloc active) => MaterialApp(
+            home: PresentationListener<_DemoBloc, String>(
+              bloc: active,
+              listener: (_, effect) => received.add(effect),
+              child: const SizedBox.shrink(),
+            ),
+          );
+
+      await tester.pumpWidget(buildApp(blocA));
+      blocA.add(const _TriggerToast('fromA'));
+      await tester.pump();
+      expect(received, equals(['fromA']));
+
+      // Switch to blocB.
+      await tester.pumpWidget(buildApp(blocB));
+      blocA.add(const _TriggerToast('ignoredA'));
+      blocB.add(const _TriggerToast('fromB'));
+      await tester.pump();
+      expect(received, equals(['fromA', 'fromB']));
+
+      // Unmount widget -> no further callbacks delivered.
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      blocB.add(const _TriggerToast('afterDispose'));
+      await tester.pump();
+      expect(received, equals(['fromA', 'fromB']));
+    });
+  });
+
+  group('BlocContextExtension', () {
+    testWidgets('context.sendAction, showBlocDialog, and showBlocBottomSheet propagate bloc safely',
+        (tester) async {
+      final bloc = _DemoBloc();
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider.value(
+            value: bloc,
+            child: Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    BlocBuilder<_DemoBloc, int>(
+                      builder: (_, count) => Text('count:$count'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => context.sendAction<_DemoBloc, _UiAction>(const _Increment()),
+                      child: const Text('Send'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => context.showBlocDialog<_DemoBloc, void>(
+                        builder: (dialogCtx) => AlertDialog(
+                          title: const Text('Dialog'),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                dialogCtx.sendAction<_DemoBloc, _UiAction>(const _Increment());
+                                Navigator.of(dialogCtx).pop();
+                              },
+                              child: const Text('IncInDialog'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      child: const Text('OpenDialog'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => context.showBlocBottomSheet<_DemoBloc, void>(
+                        builder: (sheetCtx) => ElevatedButton(
+                          onPressed: () {
+                            sheetCtx.sendAction<_DemoBloc, _UiAction>(const _Increment());
+                            Navigator.of(sheetCtx).pop();
+                          },
+                          child: const Text('IncInSheet'),
+                        ),
+                      ),
+                      child: const Text('OpenSheet'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // 1) context.sendAction
+      expect(find.text('count:0'), findsOneWidget);
+      await tester.tap(find.text('Send'));
+      await tester.pump();
+      expect(find.text('count:1'), findsOneWidget);
+
+      // 2) context.showBlocDialog
+      await tester.tap(find.text('OpenDialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dialog'), findsOneWidget);
+      await tester.tap(find.text('IncInDialog'));
+      await tester.pumpAndSettle();
+      expect(find.text('count:2'), findsOneWidget);
+
+      // 3) context.showBlocBottomSheet
+      await tester.tap(find.text('OpenSheet'));
+      await tester.pumpAndSettle();
+      expect(find.text('IncInSheet'), findsOneWidget);
+      await tester.tap(find.text('IncInSheet'));
+      await tester.pumpAndSettle();
+      expect(find.text('count:3'), findsOneWidget);
+    });
+  });
+}
