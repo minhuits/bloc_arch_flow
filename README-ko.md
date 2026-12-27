@@ -151,23 +151,6 @@ await context.showBlocDialog<CounterCubit, void>(
 
 Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`를 반환하는 순수 동기 리듀서 기반 Bloc입니다.
 
-**3줄 핵심 개념:**
-1. **`reduce(state, action) -> (nextState, effect)`**는 다음 상태를 **동기적으로 계산**하고, 비동기 작업은 직접 `await`하지 않고 값(`Effect`)으로 반환합니다.
-2. **`FlowMixin`**이 `nextState`를 먼저 발행한 뒤, 반환된 `Effect`를 `bloc_concurrency`·`CancelToken`·`bloc.close()`에 맞춰 자동 취소하며 실행합니다.
-3. **조합 함수**로 코드젠 없이 자식 리듀서를 연결합니다 — **`.scoped`**(항상 존재하는 자식), **`.optional`**(nullable 자식, `null` 전이 시 자동 취소), **`.keyed`**(`Map<K, CS>` 동적 목록, 키 삭제 시 자동 취소).
-
-```dart
-// 간단한 사용 예: 순수 reduce + 옵셔널 자식 조합
-FlowTransition<S, A, P> coreReduce(S s, A a) => switch (a) {
-  LoadTapped() => s.copyWith(loading: true).withEffect(Effect.task(...)),
-  _ => s.pure(),
-};
-final composed = coreReduce.optional(child: detailReduce, scopeKey: 'detail', ...);
-```
-
-> **공식 개념 문서:** [The Elm Architecture](https://guide.elm-lang.org/architecture/) · [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture) · [Bloc 공식 문서](https://bloclibrary.dev/)
-> **권장 사용법:** 일상 개발에서는 동봉된 [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md)로 AI 에이전트에게 Track B 리듀서·조합 배선을 맡기는 것을 권장하며, 패러다임을 학습하고 싶을 때만 에이전트에게 학습 가이드를 요청하세요.
-
 #### `FlowBloc` vs `ExplicitFlowBloc` (미등록 액션 동작 차이)
 
 | 클래스 | 핸들러 등록 방식 | 미등록 액션 전달 시 동작 | 추천 상황 |

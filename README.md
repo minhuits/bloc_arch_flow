@@ -151,23 +151,6 @@ await context.showBlocDialog<CounterCubit, void>(
 
 Pure synchronous reducers returning a Dart 3 Record `FlowTransition<S, A, P> = (S state, Effect<A, P> effect)`.
 
-**3-Line Mental Model:**
-1. **`reduce(state, action) -> (nextState, effect)`** computes `nextState` synchronously and describes async work as a declarative `Effect` value (never `await` inside `reduce`).
-2. **`FlowMixin`** emits `nextState` first, then executes the `Effect` with automatic cancellation via `bloc_concurrency`, `CancelToken`, and `bloc.close()`.
-3. **Composition combinators** wire child reducers without codegen: **`.scoped`** (always-present child), **`.optional`** (nullable child; auto-cancels on `non-null -> null`), and **`.keyed`** (`Map<K, CS>` collection; auto-cancels on key removal).
-
-```dart
-// Minimal usage: pure reduce + optional child composition
-FlowTransition<S, A, P> coreReduce(S s, A a) => switch (a) {
-  LoadTapped() => s.copyWith(loading: true).withEffect(Effect.task(...)),
-  _ => s.pure(),
-};
-final composed = coreReduce.optional(child: detailReduce, scopeKey: 'detail', ...);
-```
-
-> **Further Reading:** [The Elm Architecture](https://guide.elm-lang.org/architecture/) · [The Composable Architecture (TCA)](https://github.com/pointfreeco/swift-composable-architecture) · [Bloc Core Concepts](https://bloclibrary.dev/)
-> **Tip:** For day-to-day work, let your AI coding agent scaffold Track B reducers and `.scoped`/`.optional`/`.keyed` wiring with [`skills/bloc-arch-flow`](skills/bloc-arch-flow/SKILL.md) — and ask the agent for a guided walkthrough whenever you want to learn the paradigm in depth.
-
 #### `FlowBloc` vs `ExplicitFlowBloc` (Unhandled Action Behavior)
 
 | Class | Registration | Unhandled Action Behavior | Best For |
