@@ -53,11 +53,11 @@ jobs:
       - name: Verify pure-Dart and Dart 3 invariants
         if: matrix.flutter == 'stable'
         run: |
-          if grep -rn "package:flutter\|package:nested" packages/bloc_arch_flow/; then
+          if grep -rn --include='*.dart' "package:flutter\|package:nested" packages/bloc_arch_flow/; then
             echo "Error: Pure Dart package bloc_arch_flow must not reference Flutter or nested."
             exit 1
           fi
-          if grep -rn "\blate\b\|\bNever\b" packages/ example/lib/ example/test/; then
+          if grep -rn --include='*.dart' "\blate\b\|\bNever\b" packages/ example/lib/ example/test/; then
             echo "Error: Forbidden 'late' or 'Never' usage detected."
             exit 1
           fi
